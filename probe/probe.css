@@ -53,6 +53,8 @@
 .probe-page .log .muse { color: var(--soft); }
 .probe-page .log .scan { color: var(--accent); }
 .probe-page .log .hint { color: var(--faint); }
+.probe-page .log .high { color: #b0389a; font-style: italic; }
+@media (prefers-color-scheme: dark) { .probe-page .log .high { color: #ff8be0; } }
 
 /* The plaque: a plate with a charter on it. */
 .probe-page .plaque {

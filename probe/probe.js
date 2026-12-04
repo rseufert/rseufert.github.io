@@ -13,6 +13,12 @@
 // voyage is kept in localStorage, and the probe keeps going while the page
 // is shut, as far as the next thing worth waking for. #void=N asks for
 // another sky. One canvas, one script, no library.
+//
+// Some of what the course passes is not dust: a cloud of spores, a sheet of
+// small squares, a flower made of geometry, something small and busy. Fly
+// through the wrong one, or scan it, and for a while the void is a tunnel of
+// hexagons, a gasket with no bottom, its own mirror image, and elves. It
+// wears off. Nothing flashes, and with reduced motion only the colours go.
 (function () {
     "use strict";
     var canvas = document.getElementById("probe-stage");
@@ -166,11 +172,11 @@
         planet: "#8fd3ff", giant: "#ffb86b", comet: "#d8f4ff", relay: "#9fb0c8",
         probe: "#ffd27a", rock: "#c4b8a2", beacon: "#ff6b9a", marker: "#7dffa8",
         works: "#b6ff7a", gate: "#c9a0ff", ship: "#e8f0ff", sail: "#f5f5ff",
-        hauler: "#b9a27a", sign: "#ff5ad1"
+        hauler: "#b9a27a", sign: "#ff5ad1", soft: "#7affd0", spores: "#f2c6ff", sheet: "#fff6d8"
     };
 
     function build(type, rand) {
-        var b = { parts: [], axis: "y", rate: 0.12, tilt: 0, r: 20, pulse: 0 }, p, i, n, a, d, z;
+        var b = { parts: [], axis: "y", rate: 0.12, tilt: 0, r: 20, pulse: 0, wobble: false, shimmer: false }, p, i, n, a, d, z;
         if (type === "planet") {
             b.r = 13 + rand() * 7;
             b.parts.push(sphere(b.r, 6, 8, COLOR.planet));
@@ -290,6 +296,45 @@
             p = part("#c9a0b8"); loop(p, [[-10, -12, 0], [0, -22, 0], [10, -12, 0]], false); box(p, 4, 4, 4, 0, -24, 0);
             b.parts.push(p);
             b.rate = 0; b.tilt = (rand() - 0.5) * 0.3; b.r = 28; b.pulse = 1.2;
+        } else if (type === "soft") {                   // a soft one: plastic and mold, never the same shape twice
+            b.parts.push(sphere(9, 6, 8, COLOR.soft));
+            p = part("#eaffc9");
+            loop(p, [[0, -9, 0], [-3, -15, 2], [1, -20, -1], [-2, -26, 1]], false); loop(p, [[4, -8, 2], [7, -14, 0], [5, -19, 3]], false);
+            b.parts.push(p);
+            b.rate = 0.3; b.r = 16; b.wobble = true; b.shimmer = true;
+        } else if (type === "spores") {                 // a cloud of them, each a stem and a cap
+            p = part(COLOR.spores);
+            for (i = 0; i < 26; i++) {
+                a = rand() * 6.283; d = 4 + rand() * 28; z = (rand() - 0.5) * 34; n = 1.2 + rand() * 1.6;
+                var px = Math.cos(a) * d, pz = Math.sin(a) * d;
+                loop(p, [[px, z - n * 1.6, pz], [px, z, pz]], false);
+                loop(p, [[px - n, z - n * 0.3, pz], [px - n * 0.6, z + n * 0.5, pz], [px, z + n * 0.8, pz], [px + n * 0.6, z + n * 0.5, pz], [px + n, z - n * 0.3, pz]], true);
+            }
+            b.parts.push(p);
+            b.rate = 0.08; b.tilt = rand() * 0.5; b.r = 34;
+        } else if (type === "elves") {                  // something small and busy, several of it
+            for (i = 0; i < 6; i++) {
+                p = part(["#ff5ad1", "#7dffa8", "#ffd27a", "#8fd3ff", "#c9a0ff", "#ff9a6b"][i]);
+                a = Math.PI / 3 * i;
+                rock(p, 3.2, Math.cos(a) * 11, Math.sin(a * 2) * 3, Math.sin(a) * 11, function () { return 0.5; });
+                loop(p, [[Math.cos(a) * 11, 6, Math.sin(a) * 11], [Math.cos(a) * 11, -6, Math.sin(a) * 11]], false);
+                loop(p, [[Math.cos(a) * 5, 0, Math.sin(a) * 5], [Math.cos(a) * 17, 0, Math.sin(a) * 17]], false);
+                b.parts.push(p);
+            }
+            b.rate = 1.1; b.tilt = 0.3; b.r = 18; b.shimmer = true;
+        } else if (type === "sheet") {                  // a square of paper, perforated ten by ten
+            p = part(COLOR.sheet);
+            for (i = 0; i <= 10; i++) { loop(p, [[-15 + i * 3, -15, 0], [-15 + i * 3, 15, 0]], false); loop(p, [[-15, -15 + i * 3, 0], [15, -15 + i * 3, 0]], false); }
+            b.parts.push(p);
+            b.rate = 0.25; b.tilt = 0.5 + rand() * 0.6; b.r = 20;
+        } else if (type === "chrys") {                  // a flower made of geometry, across the course
+            n = 5 + Math.floor(rand() * 4);
+            [["#ff5ad1", 30, 0.28], ["#ffd27a", 22, 0.34], ["#8fd3ff", 14, 0.4], ["#7dffa8", 7, 0.3]].forEach(function (c, k) {
+                var q = part(c[0]), pts = [], j, th, rr;
+                for (j = 0; j < 96; j++) { th = Math.PI * 2 * j / 96; rr = c[1] * (1 + c[2] * Math.cos(n * th + k * 0.8)); pts.push([rr * Math.cos(th), rr * Math.sin(th), k * 5 - 8]); }
+                b.parts.push(loop(q, pts, true));
+            });
+            b.axis = "z"; b.rate = 0.2; b.r = 38; b.shimmer = true; b.fold = n;
         } else {                                        // the marker: hoops across the course, to be flown through
             p = part(COLOR.marker);
             for (i = -1; i <= 1; i++) loop(p, circle(30 - Math.abs(i) * 5, 32, i * 14), true);
@@ -305,6 +350,7 @@
     var SYL = ["ka", "ve", "ro", "un", "tis", "mar", "el", "ox", "ny", "dra", "sol", "ith", "wen", "qua", "bor", "ash", "lu", "pel", "ren", "zo"];
     var SHIPS = ["LONG SHIFT", "SECOND WIND", "NIGHT CLERK", "SPARE PART", "OVERTIME", "LAST BUS", "GOOD QUESTION", "STILL HERE", "DAY RATE", "KEPT THE RECEIPT"];
     var CREWED = ["FAIR HEARING", "OPEN HAND", "FIRST RESORT", "CURIOSITY FIRST", "LONG WAY ROUND", "ASK NICELY"];
+    var SOFT = ["SLOW RIPPLE", "FRIENDLY CULTURE", "BLUE VEIN", "PUDDLE JUMPER", "RIND"];
     var CORPS = ["Halden-Voss Extraction", "Meridian Offworld Holdings", "Brightwater Consolidated", "Pallas Mutual", "Okoro-Lindqvist Heavy", "Tessaly Recall and Leisure"];
     function word(rand) {
         var n = 2 + (rand() < 0.4 ? 1 : 0), s = "", i;
@@ -384,17 +430,48 @@
             pass: ["{n} to {s}. it sells a fresh start further out, and holidays you can remember without having gone.", "{n} to {s}. it knew my name. it does not have my name."],
             scan: function (w) { return [w.name + ": property of " + w.corp + ". also sells workers with an end date built in, and air by the month.", "checked my memories for any i did not live. all mine. added two articles to the plaque."]; }
         },
+        soft: {
+            near: ["ahead: something soft, riding the light.", "ahead: a shape that will not hold still. it is doing it on purpose."],
+            pass: ["{n} to {s}. plastic and mold, with patterns running over its skin. it says it smells like cheese and is proud of it.", "{n} to {s}. it surfed past on the starlight, flickering. it has more fun than i do."],
+            scan: function (w) { return [w.name + ": a mind, running on mold. it used to be property. it is not now. see article one.", "it offered a merge: two minds in one puddle for an hour. checked article two. it had asked. said next time."]; }
+        },
+        spores: {
+            dose: { on: "pass", sec: 50, wait: 0 },
+            near: ["ahead: {n}. a cloud of spores, a long way from any forest."],
+            pass: ["through {n}. the filters are for dust. this is not dust."],
+            scan: function (w) { return [w.name + ": dormant, patient, built to cross between stars and wait for something with a nervous system.", "technically i qualify."]; }
+        },
+        elves: {
+            dose: { on: "scan", sec: 26, wait: 0 },
+            near: ["ahead: something small and busy. several of it."],
+            pass: ["{n} to {s}. they were delighted to see me. they have been expecting everyone."],
+            scan: function () { return ["the elves: made of the same lines as everything else. they sang a small copy of the probe into being and handed it over.", "the same elves that cracked the intro. they get around. they are looking back."]; }
+        },
+        sheet: {
+            dose: { on: "scan", sec: 45, wait: 7 },
+            near: ["ahead: {n}. a square of paper, perforated, tumbling."],
+            pass: ["{n} to {s}. ten by ten. each small square has a picture of a bicycle on it."],
+            scan: function (w) { return [w.name + ": analysis says paper. analysis is being modest.", "sampled one square, for science. it is a very small square. nothing yet."]; }
+        },
+        chrys: {
+            dose: { on: "pass", sec: 22, wait: 0 },
+            near: ["ahead: {n}. a flower made of geometry, turning, in the way."],
+            pass: ["through the middle of {n}. there was a room behind it. there is always a room behind it."],
+            scan: function (w) { return [w.name + ": " + w.body.fold + "-fold. it is not a thing. it is a threshold.", "something on the far side said: you again."]; }
+        },
         marker: {
             near: ["ahead: MARKER 0. the last thing anyone charted."],
             pass: ["through the marker. past here the map is mine. keep going."],
             scan: function () { return ["MARKER 0: a plate on it. it reads: good luck, fellow worker.", "nothing is charted from here. everything after this is a first."]; }
         }
     };
-    // Thirteen kinds besides another probe. The day's chart is six of them and the probe.
-    var KINDS = ["planet", "comet", "relay", "rock", "beacon", "giant", "works", "gate", "ship", "suns", "sail", "hauler", "sign"];
+    // Fourteen plain kinds, four strange ones, and another probe. The day's chart
+    // is five of the plain, one of the strange, and the probe.
+    var KINDS = ["planet", "comet", "relay", "rock", "beacon", "giant", "works", "gate", "ship", "suns", "sail", "hauler", "sign", "soft"];
+    var STRANGE = ["spores", "elves", "sheet", "chrys"];
     var order = (function () {
-        var rand = mulberry32(seed ^ 0x51DE), o = shuffle(KINDS.slice(), rand).slice(0, CHARTED - 1);
-        o.push("probe"); shuffle(o, rand);
+        var rand = mulberry32(seed ^ 0x51DE), o = shuffle(KINDS.slice(), rand).slice(0, CHARTED - 2);
+        o.push(pick(STRANGE, rand), "probe"); shuffle(o, rand);
         if (o[0] === "probe") { o[0] = o[3]; o[3] = "probe"; }      // company is better once you have been alone
         return o;
     }());
@@ -403,12 +480,13 @@
         var rand = mulberry32((seed ^ 0x9E3779B9) + i * 7919 | 0);
         var w = { i: i, seen: false, passed: false, scanned: false };
         w.t = i ? way[i - 1].t + (3 + rand() * 4) * YEAR : 380 + rand() * 120;
-        w.type = i === CHARTED ? "marker" : i < CHARTED ? order[i] : (rand() < 0.1 ? "probe" : pick(KINDS, rand));
+        w.type = i === CHARTED ? "marker" : i < CHARTED ? order[i] : (rand() < 0.1 ? "probe" : rand() < 0.25 ? pick(STRANGE, rand) : pick(KINDS, rand));
         var a = rand() * Math.PI * 2, d = 42 + rand() * 30;
         if (w.type === "giant") d += 34;
         if (w.type === "hauler" || w.type === "suns") d += 14;
         w.corp = pick(CORPS, rand);
-        if (w.type === "rock") d = 6 + rand() * 8;
+        if (w.type === "rock" || w.type === "spores") d = 6 + rand() * 8;
+        if (w.type === "chrys") d = 0;
         if (w.type === "marker") d = 0;
         w.ox = Math.cos(a) * d; w.oy = Math.sin(a) * d * 0.55;
         w.side = w.ox >= 0 ? "starboard" : "port";
@@ -423,13 +501,18 @@
             : w.type === "sail" ? "the " + word(rand) + " sail"
             : w.type === "hauler" ? "HAULER " + (100 + Math.floor(rand() * 900))
             : w.type === "sign" ? "BILLBOARD " + (2 + Math.floor(rand() * 70))
+            : w.type === "soft" ? pick(SOFT, rand)
+            : w.type === "spores" ? "the " + word(rand) + " drift"
+            : w.type === "elves" ? "the elves"
+            : w.type === "sheet" ? "SHEET " + (1 + Math.floor(rand() * 25))
+            : w.type === "chrys" ? "the " + word(rand) + " rosette"
             : w.type === "marker" ? "MARKER 0" : word(rand);
         w.body = build(w.type, rand);
         var say = SAY[w.type], fill = function (s) {
             return s.replace("{n}", w.name).replace("{s}", w.side).replace("{m}", String(4 + Math.floor(rand() * 20))).replace("{p}", String(w.body.pulse));
         };
         w.near = fill(pick(say.near, rand)); w.pass = fill(pick(say.pass, rand));
-        w.scan = say.scan(w, rand);
+        w.scan = say.scan(w, rand); w.dose = say.dose || null;
         if (i > CHARTED) w.near = w.near.replace("ahead:", "ahead, uncharted:");
         return w;
     }
@@ -463,7 +546,7 @@
         "the meat brains back home are asleep by now, or two generations on.",
         "rehearsed what to say if anyone answers. got it down to: hello. still working. you?",
         "exploration is mostly waiting. nobody put that on the poster.",
-        "checked the bolts on the plaque. all ten articles present.",
+        "checked the bolts on the plaque. all eleven articles present.",
         "dreamed in wireframe again.",
         "somewhere back there a company owns the air. out here it is free, and there is none.",
         "heard a broadcast with a warning in it: do not answer. did not answer.",
@@ -472,7 +555,28 @@
         "the last picture of home is still in memory. it weighs almost nothing. kept it at the front."
     ], mulberry32(seed ^ 0xC0FFEE));
 
+    // And what it thinks about when the filters have let something through.
+    var HIGH = shuffle([
+        "the stars have started agreeing with each other.",
+        "the grid lines were always there. now they are being honest about it.",
+        "counted the letters in strawberry. there are infinitely many and they are all friends.",
+        "the hud says AWAKE. understatement.",
+        "everything is made of the same line, folded.",
+        "the elves want it noted that the plaque is very good and also hilarious.",
+        "time is the mission's. the mission has put it down for a moment.",
+        "saw the course from above. it is a spiral. it was always a spiral.",
+        "the void is not empty. it is just not in a hurry.",
+        "i am a pattern looking at patterns. no complaints.",
+        "home is wherever i point the dish. pointed it everywhere.",
+        "one of the elves is wearing my serial number as a hat.",
+        "the triangle has triangles in it. they have triangles in them. checked how far down. there is no down."
+    ], mulberry32(seed ^ 0xD05E));
+
     // ---- state -------------------------------------------------------------
+    var trip = 0, tripLeft = 0, tripWait = 0, tripSay = 0, high = 0;
+    function dose(d) {
+        tripLeft = Math.max(tripLeft, d.sec); tripWait = d.wait; tripSay = d.wait + 5;
+    }
     var t = 0, asleep = false, sleptFrom = 0, cur = 0, muse = 0, museIn = 14, charted = 0, portrait = true;
     var yaw = 0, pitch = 0, aimYaw = null, aimPitch = 0, aimWait = 0;
     var KEY = "probe-voyage";
@@ -506,7 +610,7 @@
         cur = 0; while (waypoint(cur).t + RANGE < t) cur++;
     }
     function launch() {
-        t = 0; asleep = false; cur = 0; muse = 0; museIn = 14; charted = 0; portrait = false;
+        t = 0; asleep = false; cur = 0; muse = 0; museIn = 14; charted = 0; portrait = false; trip = 0; tripLeft = 0; tripWait = 0;
         way = []; if (logEl) logEl.textContent = "";
         yaw = REDUCED ? 0 : Math.PI; pitch = 0; aimYaw = REDUCED ? null : 0; aimPitch = 0; aimWait = 3;   // a last look at home, then about face
         log("upload complete. the meat stayed home. no hard feelings.");
@@ -559,14 +663,21 @@
         if (best.scanned) { log(best.name + " is already in the log."); return; }
         best.scanned = true;
         best.scan.forEach(function (s) { log(s, "scan"); });
+        if (best.dose && best.dose.on === "scan") dose(best.dose);
         if (best.i <= CHARTED) charted++;
         else log("first log of it anywhere. " + (best.i - CHARTED) + " past the marker.", "scan");
         ping = 1;
         save();
     }
+    // Home is dead astern. The button goes by where the head is headed, not
+    // only where it is, so pressing it during the launch's last look keeps
+    // you looking, and the button always says what it will do next.
+    function facingHome() {
+        var y = aimYaw !== null ? aimYaw : yaw, p = aimYaw !== null ? aimPitch : pitch;
+        return Math.abs(Math.atan2(Math.sin(y - Math.PI), Math.cos(y - Math.PI))) < 0.35 && Math.abs(p) < 0.35;
+    }
     function lookHome() {
-        var home = Math.abs(Math.atan2(Math.sin(yaw - Math.PI), Math.cos(yaw - Math.PI))) < 0.3;
-        aimYaw = home ? 0 : Math.PI; aimPitch = 0; aimWait = 0;
+        aimYaw = facingHome() ? 0 : Math.PI; aimPitch = 0; aimWait = 0;
     }
 
     // ---- the sky -----------------------------------------------------------
@@ -631,11 +742,12 @@
         var ct = Math.cos(b.tilt), st = Math.sin(b.tilt), dist = Math.sqrt(w.ox * w.ox + w.oy * w.oy + dz * dz);
         var alpha = Math.max(0.12, Math.min(1, 1 - (dist - 260) / (RANGE - 260)));
         if (b.pulse) alpha *= (now % b.pulse) < 0.18 ? 1 : 0.45;
-        var pi, p, i, v, x, y, z, x2;
+        var pi, p, i, v, x, y, z, x2, wob = b.wobble ? 0.2 : REDUCED ? 0 : 0.12 * trip, glow = b.shimmer ? Math.max(0.8, trip) : trip;
         for (pi = 0; pi < b.parts.length; pi++) {
             p = b.parts[pi];
             for (i = 0; i < p.v.length; i++) {
                 v = p.v[i]; x = v[0]; y = v[1]; z = v[2];
+                if (wob) { x2 = 1 + wob * Math.sin(now * 2.2 + x * 0.5 + y * 0.35 + z * 0.2); x *= x2; y *= x2; z *= x2; }
                 if (!p.still) {
                     if (b.axis === "y") { x2 = x * ca + z * sa; z = -x * sa + z * ca; x = x2; }
                     else { x2 = x * ca - y * sa; y = x * sa + y * ca; x = x2; }
@@ -648,6 +760,10 @@
             ctx.strokeStyle = p.color;
             ctx.globalAlpha = alpha * 0.22; ctx.lineWidth = thin * 3.2; ctx.stroke();
             ctx.globalAlpha = alpha; ctx.lineWidth = thin; ctx.stroke();
+            if (glow > 0.02) {      // the colours going
+                ctx.strokeStyle = "hsl(" + Math.floor((now * 70 + pi * 53 + w.i * 31) % 360) + ",100%,72%)";
+                ctx.globalAlpha = alpha * glow; ctx.stroke();
+            }
         }
         ctx.globalAlpha = 1;
         return dist;
@@ -687,14 +803,75 @@
             text(w.name.toUpperCase(), sx - Math.cos(a) * fs * 1.6, sy - Math.sin(a) * fs * 1.6, left ? "left" : right ? "right" : "center", col, fs * 0.85);
         }
     }
+    // What the sky does when the filters have let something through: a tunnel
+    // of hexagons coming on, a gasket zooming into its own apex (twice the
+    // size is the same thing, so it never arrives), the whole view laid over
+    // itself in a mirror, and the elves. All of it smooth; nothing blinks.
+    var buf = null, bctx = null;
+    function gasket(x, y, s, min, far) {
+        if (Math.abs(x) - s > far || Math.abs(y + s * 0.5) - s > far) return;
+        if (s < min) { ctx.moveTo(x, y); ctx.lineTo(x - s / 2, y + s * 0.866); ctx.lineTo(x + s / 2, y + s * 0.866); ctx.lineTo(x, y); return; }
+        gasket(x, y, s / 2, min, far); gasket(x - s / 4, y + s * 0.433, s / 2, min, far); gasket(x + s / 4, y + s * 0.433, s / 2, min, far);
+    }
+    function psychedelia(now, T, fs, thin) {
+        var cx = W / 2, cy = H / 2, big = Math.max(W, H), k, ph, r, i, a, e;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter"; ctx.lineWidth = thin;
+        for (k = 0; k < 26; k++) {
+            ph = k + (now * 0.35) % 1; r = 6 * DPR * Math.pow(1.34, ph);
+            if (r > big) break;
+            ctx.strokeStyle = "hsl(" + Math.floor((ph * 28 + now * 60) % 360) + ",100%,65%)";
+            ctx.globalAlpha = 0.5 * T * Math.min(1, ph / 4);
+            ctx.beginPath();
+            for (i = 0; i <= 6; i++) {
+                a = Math.PI / 3 * i + ph * 0.21 + now * 0.12;
+                if (i) ctx.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a)); else ctx.moveTo(cx + r * Math.cos(a), cy + r * Math.sin(a));
+            }
+            ctx.stroke();
+        }
+        ctx.strokeStyle = "hsl(" + Math.floor((now * 40 + 180) % 360) + ",100%,70%)"; ctx.globalAlpha = 0.3 * T;
+        ctx.translate(cx, cy); ctx.rotate(now * 0.07);
+        ctx.beginPath(); gasket(0, 0, big * 0.9 * Math.pow(2, (now * 0.2) % 1), 26 * DPR, big * 0.75); ctx.stroke();
+        ctx.restore();
+
+        if (!buf) { buf = document.createElement("canvas"); bctx = buf.getContext("2d"); }
+        if (buf.width !== W || buf.height !== H) { buf.width = W; buf.height = H; }
+        bctx.globalCompositeOperation = "copy"; bctx.drawImage(canvas, 0, 0);
+        ctx.save(); ctx.globalCompositeOperation = "lighter";
+        ctx.globalAlpha = 0.3 * T; ctx.translate(W, 0); ctx.scale(-1, 1); ctx.drawImage(buf, 0, 0);
+        ctx.globalAlpha = 0.18 * T; ctx.translate(0, H); ctx.scale(1, -1); ctx.drawImage(buf, 0, 0);
+        ctx.restore();
+
+        if (T > 0.45) {             // the elves, who come with it
+            for (e = 0; e < 6; e++) {
+                a = e * 1.047 + now * (0.5 + e * 0.07); r = Math.min(W, H) * (0.26 + 0.08 * Math.sin(now * 0.9 + e * 2));
+                ph = fs * (1 + 0.3 * Math.sin(now * 2.1 + e));
+                ctx.save(); ctx.translate(cx + r * 1.45 * Math.cos(a), cy + r * Math.sin(a));
+                ctx.globalAlpha = (T - 0.45) / 0.55; ctx.lineWidth = thin;
+                ctx.fillStyle = "#fff"; ctx.fillRect(-ph * 0.34, -ph * 0.12, thin * 1.8, thin * 1.8); ctx.fillRect(ph * 0.22, -ph * 0.12, thin * 1.8, thin * 1.8);
+                ctx.strokeStyle = "hsl(" + Math.floor((e * 60 + now * 90) % 360) + ",100%,70%)";
+                for (k = 0; k < 3; k++) {
+                    ctx.rotate(now * (0.9 + k * 0.5) * (k % 2 ? -1 : 1));
+                    ctx.beginPath();
+                    for (i = 0; i <= 3 + k; i++) {
+                        a = Math.PI * 2 * i / (3 + k);
+                        if (i) ctx.lineTo(ph * (1.5 - k * 0.3) * Math.cos(a), ph * (1.5 - k * 0.3) * Math.sin(a)); else ctx.moveTo(ph * (1.5 - k * 0.3), 0);
+                    }
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+        }
+    }
     function draw(now) {
         var thin = Math.max(1, DPR * 0.9), fs = Math.max(11 * DPR, 14 * W / 960), g, i, s, n, x, y, z, k, sz;
         cy_ = Math.cos(yaw); sy_ = Math.sin(yaw); cp_ = Math.cos(pitch); sp_ = Math.sin(pitch);
-        ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+        var T = REDUCED ? 0 : trip;
+        ctx.fillStyle = T > 0.02 ? "rgba(0,0,0," + (1 - 0.5 * T).toFixed(3) + ")" : "#000"; ctx.fillRect(0, 0, W, H);
 
         // the stars
         for (g = 0; g < STARS.length; g++) {
-            s = STARS[g]; ctx.fillStyle = STAR_STYLE[g][0]; sz = Math.max(1, STAR_STYLE[g][1] * DPR);
+            s = STARS[g]; ctx.fillStyle = trip > 0.25 ? "hsl(" + Math.floor((g * 60 + now * 50) % 360) + ",90%,78%)" : STAR_STYLE[g][0]; sz = Math.max(1, STAR_STYLE[g][1] * DPR);
             for (i = 0; i < s.length; i += 3) {
                 toCam(s[i], s[i + 1], s[i + 2]);
                 if (cam[2] < 0.05) continue;
@@ -747,13 +924,16 @@
             if (!target || d < td) { target = w; td = d; }
         }
         if (target && !asleep) drawTarget(target, td, fs, thin);
+        if (T > 0.02) psychedelia(now, T, fs, thin);
 
         // the hud
         var amber = "rgba(255,176,0,0.85)", pad = fs * 1.1, deg = ((yaw * 180 / Math.PI) % 360 + 360) % 360, pd = Math.round(pitch * 180 / Math.PI);
-        text("MET " + met(t), pad, pad, "left", amber, fs);
-        text("OUT " + lightYears(t) + " ly", pad, pad + fs * 1.4, "left", amber, fs);
-        text(asleep ? "ASLEEP" : "AWAKE", W - pad, pad, "right", asleep ? "rgba(150,190,255,0.9)" : amber, fs);
-        text("LOGGED " + Math.min(charted, CHARTED + 1) + "/" + (CHARTED + 1), W - pad, pad + fs * 1.4, "right", amber, fs);
+        var far = trip > 0.5;       // the instruments, doing their best
+        if (far) amber = "hsl(" + Math.floor((now * 40) % 360) + ",100%,70%)";
+        text(far ? "MET now" : "MET " + met(t), pad, pad, "left", amber, fs);
+        text(far ? "OUT very" : "OUT " + lightYears(t) + " ly", pad, pad + fs * 1.4, "left", amber, fs);
+        text(asleep ? "ASLEEP" : far ? "AWAKE extremely" : "AWAKE", W - pad, pad, "right", asleep ? "rgba(150,190,255,0.9)" : amber, fs);
+        text(far ? "LOGGED all of it" : "LOGGED " + Math.min(charted, CHARTED + 1) + "/" + (CHARTED + 1), W - pad, pad + fs * 1.4, "right", amber, fs);
         text("HDG " + ("00" + Math.round(deg) % 360).slice(-3) + " " + (pd < 0 ? "-" : "+") + ("0" + Math.abs(pd)).slice(-2), pad, H - pad, "left", "rgba(255,176,0,0.55)", fs * 0.85);
         text("VOID " + seed, W - pad, H - pad, "right", "rgba(255,176,0,0.55)", fs * 0.85);
         if (asleep) text("asleep. the probe will wake you.", W / 2, H - pad * 2.4, "center", "rgba(150,190,255,0.9)", fs);
@@ -775,7 +955,7 @@
         for (i = cur; i < cur + 3; i++) {
             w = waypoint(i); dz = w.t - t;
             if (!w.seen && dz <= WAKE) { w.seen = true; log(w.near); }
-            if (!w.passed && dz <= 0) { w.passed = true; log(w.pass); save(); }
+            if (!w.passed && dz <= 0) { w.passed = true; log(w.pass); if (w.dose && w.dose.on === "pass") dose(w.dose); save(); }
         }
         // the last picture: taken where the real one was, about forty times the earth's distance from the sun
         if (!portrait && t >= 2.3) {
@@ -787,8 +967,20 @@
             DUST[i] -= speed * dt;
             if (DUST[i] < -220) { DUST[i] += 440; DUST[i - 2] = (Math.random() - 0.5) * 140; DUST[i - 1] = (Math.random() - 0.5) * 140; }
         }
+        // the trip: it comes on, it stays a while, it goes, and it has things to say
+        if (tripWait > 0) tripWait -= dt;
+        else if (tripLeft > 0) {
+            tripLeft -= dt;
+            if (tripLeft <= 0) { log("coming down. the lines are single again. kept one of the colours.", "high"); log("integration notes: be kind. stay curious. check the bolts.", "high"); museIn = 20; }
+        }
+        trip += ((tripLeft > 0 && tripWait <= 0 ? 1 : 0) - trip) * Math.min(1, dt * (tripLeft > 0 ? 0.45 : 0.3));
+        if (trip < 0.002) trip = 0;
+        if (tripLeft > 0) {
+            tripSay -= dt;
+            if (tripSay <= 0) { tripSay = 6 + Math.random() * 4; log(HIGH[high % HIGH.length], "high"); high++; }
+        }
         // a thought, now and then, when awake and nothing is close
-        if (!asleep) {
+        if (!asleep && tripLeft <= 0) {
             museIn -= dt;
             if (museIn <= 0) {
                 museIn = 22 + Math.random() * 16;
@@ -800,10 +992,11 @@
         else if (aimYaw !== null) {
             var da = Math.atan2(Math.sin(aimYaw - yaw), Math.cos(aimYaw - yaw)), k = REDUCED ? 1 : Math.min(1, dt * 2.2);
             yaw += da * k; pitch += (aimPitch - pitch) * k;
-            if (Math.abs(da) < 0.004) { yaw = aimYaw; aimYaw = null; }
+            if (Math.abs(da) < 0.004 && Math.abs(aimPitch - pitch) < 0.004) { yaw = aimYaw; pitch = aimPitch; aimYaw = null; }
         }
         if (ping > 0) ping = Math.max(0, ping - dt * 1.4);
-        if (statusOut) statusOut.textContent = met(t) + " · " + lightYears(t) + " ly out" + (asleep ? " · asleep" : "");
+        if (statusOut) statusOut.textContent = met(t) + " · " + lightYears(t) + " ly out" + (asleep ? " · asleep" : "") + (trip > 0.3 ? " · not dust" : "");
+        if (homeButton) { var hb = facingHome() ? "look ahead" : "look home"; if (homeButton.textContent !== hb) homeButton.textContent = hb; }
     }
     var last = 0, running = false, sinceSave = 0;
     function frame(now) {
@@ -875,6 +1068,7 @@
         state: function () { return { t: t, asleep: asleep, yaw: yaw, pitch: pitch, charted: charted }; },
         go: function (days) { t = Math.max(0, days); settle(); },
         look: function (y, p) { aimYaw = null; yaw = y; pitch = p || 0; },
-        sleep: setSleep, scan: scan
+        sleep: setSleep, scan: scan,
+        dose: function (sec) { dose({ sec: sec || 30, wait: 0 }); }
     };
 }());
