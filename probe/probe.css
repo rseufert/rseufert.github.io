@@ -1,0 +1,75 @@
+/* The probe: the stylesheet for probe/index.html. The site's bones are in css/main.css;
+   this page links this file after it (the layout reads `css:` from the front matter). */
+
+.probe-page .lede { color: var(--soft); }
+.probe-page .stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    overflow: hidden;
+}
+.probe-page canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;          /* a drag turns the head, not the page */
+    cursor: grab;
+    outline: none;
+}
+.probe-page canvas:active { cursor: grabbing; }
+.probe-page canvas:focus-visible { outline: 2px dashed var(--accent); outline-offset: -4px; }
+
+.probe-page .bar { margin: 14px 0 16px; }
+.probe-page .buttons { margin: 0 0 10px; }
+.probe-page .bar button {
+    font: 13px var(--mono);
+    color: var(--ink);
+    background: var(--code-bg);
+    border: 1px solid var(--rule);
+    padding: 6px 14px;
+    margin: 0 2px 6px 0;
+    cursor: pointer;
+}
+.probe-page .bar button:hover, .probe-page .bar button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.probe-page .hint { font: 13px var(--mono); color: var(--faint); margin: 0; }
+.probe-page kbd { font: inherit; color: var(--soft); }
+.probe-page .status { font: 13px var(--mono); color: var(--faint); margin-left: 8px; white-space: nowrap; }
+
+/* The log: what the probe wrote down, the newest at the bottom. */
+.probe-page .log {
+    list-style: none;
+    margin: 0 0 24px;
+    padding: 12px 14px;
+    height: 13.5em;
+    overflow-y: auto;
+    font: 13px/1.5 var(--mono);
+    color: var(--ink);
+    background: var(--code-bg);
+    border: 1px dashed var(--rule);
+}
+.probe-page .log li { margin: 0 0 4px; }
+.probe-page .log .met { color: var(--faint); margin-right: 4px; }
+.probe-page .log .muse { color: var(--soft); }
+.probe-page .log .scan { color: var(--accent); }
+.probe-page .log .hint { color: var(--faint); }
+
+/* The plaque: a plate with a charter on it. */
+.probe-page .plaque {
+    margin: 0 0 30px;
+    padding: 12px 18px;
+    border: 3px double var(--rule);
+    font-family: var(--mono);
+}
+.probe-page .plaque summary { cursor: pointer; color: var(--accent); font-size: 14px; }
+.probe-page .plaque p { font-size: 14px; color: var(--soft); margin: 12px 0 8px; }
+.probe-page .plaque ol { margin: 0 0 6px; padding-left: 2em; font-size: 14px; line-height: 1.6; }
+.probe-page .plaque li { margin-bottom: 4px; }
+.probe-page .plaque li::marker { color: var(--faint); }
+
+/* A phone held upright: a taller window, since there is less of it across. */
+@media (max-width: 700px) {
+    .probe-page .stage { aspect-ratio: 4 / 3; }
+    .probe-page .log { height: 12em; font-size: 12px; }
+    .probe-page .status { display: block; margin: 4px 0 0; }
+}
