@@ -157,13 +157,20 @@
         return p;
     }
 
+    function shift(p, dx, dy, dz) {
+        for (var i = 0; i < p.v.length; i++) { p.v[i][0] += dx; p.v[i][1] += dy; p.v[i][2] += dz; }
+        return p;
+    }
+
     var COLOR = {
         planet: "#8fd3ff", giant: "#ffb86b", comet: "#d8f4ff", relay: "#9fb0c8",
-        probe: "#ffd27a", rock: "#c4b8a2", beacon: "#ff6b9a", marker: "#7dffa8"
+        probe: "#ffd27a", rock: "#c4b8a2", beacon: "#ff6b9a", marker: "#7dffa8",
+        works: "#b6ff7a", gate: "#c9a0ff", ship: "#e8f0ff", sail: "#f5f5ff",
+        hauler: "#b9a27a", sign: "#ff5ad1"
     };
 
     function build(type, rand) {
-        var b = { parts: [], axis: "y", rate: 0.12, tilt: 0, r: 20, pulse: 0 }, p, i, n, a, d;
+        var b = { parts: [], axis: "y", rate: 0.12, tilt: 0, r: 20, pulse: 0 }, p, i, n, a, d, z;
         if (type === "planet") {
             b.r = 13 + rand() * 7;
             b.parts.push(sphere(b.r, 6, 8, COLOR.planet));
@@ -224,6 +231,65 @@
             p = part(COLOR.beacon); loop(p, circle(8, 20, 0), true); turn(p, "x", Math.PI / 2); b.parts.push(p);
             p = part(COLOR.beacon); loop(p, circle(8, 20, 0), true); turn(p, "z", Math.PI / 2); b.parts.push(p);
             b.rate = 0.3; b.r = 11; b.pulse = 2 + Math.floor(rand() * 5);
+        } else if (type === "works") {                  // a factory moon: towers, and a ring of traffic
+            b.parts.push(sphere(12, 5, 7, COLOR.works));
+            p = part("#eaffc9");
+            for (i = 0; i < 12; i++) {
+                z = rand() * 2 - 1; a = rand() * 6.283; d = Math.sqrt(1 - z * z); n = 14 + rand() * 5;
+                loop(p, [[12 * d * Math.cos(a), 12 * z, 12 * d * Math.sin(a)], [n * d * Math.cos(a), n * z, n * d * Math.sin(a)]], false);
+            }
+            loop(p, circle(20, 28, 0), true);
+            b.parts.push(p);
+            b.tilt = rand() * 0.5; b.rate = 0.14; b.r = 21;
+        } else if (type === "gate") {                   // a door standing in nothing
+            p = part(COLOR.gate);
+            loop(p, [[-13, -19, 0], [13, -19, 0], [13, 19, 0], [-13, 19, 0]], true);
+            loop(p, [[-16, -22, 0], [16, -22, 0], [16, 22, 0], [-16, 22, 0]], true);
+            for (i = -1; i <= 1; i += 2) { loop(p, [[13 * i, -19, 0], [16 * i, -22, 0]], false); loop(p, [[13 * i, 19, 0], [16 * i, 22, 0]], false); }
+            b.parts.push(p);
+            p = part("#f0e0ff");
+            for (i = -2; i <= 2; i++) loop(p, [[i * 4.5, -17 + rand() * 6, 0], [i * 4.5, 17 - rand() * 6, 0]], false);
+            b.parts.push(p);
+            b.rate = 0.05; b.r = 26;
+        } else if (type === "ship") {                   // a crewed ship: a hull, and a ring that turns for the sake of the people in it
+            p = part(COLOR.ship);
+            box(p, 5, 5, 36, 0, 0, 0); box(p, 9, 9, 8, 0, 0, -20); dish(p, 5, 2.5, 18);
+            b.parts.push(p);
+            p = part("#bcd4ff"); loop(p, circle(13, 28, 0), true); loop(p, circle(11, 28, 0), true);
+            for (i = 0; i < 4; i++) { a = Math.PI / 2 * i; loop(p, [[2.5 * Math.cos(a), 0, 2.5 * Math.sin(a)], [11 * Math.cos(a), 0, 11 * Math.sin(a)]], false); }
+            turn(p, "x", Math.PI / 2);
+            b.parts.push(p);
+            b.axis = "z"; b.rate = 0.3; b.r = 22;
+        } else if (type === "suns") {                   // three suns, and no agreement between them
+            ["#ffd27a", "#ff9a6b", "#fff1c9"].forEach(function (c, k) {
+                var q = sphere(6 - k, 4, 5, c), ang = k * 2.1 + rand(), dd = 13 + k * 5;
+                b.parts.push(shift(q, Math.cos(ang) * dd, (rand() - 0.5) * 8, Math.sin(ang) * dd));
+            });
+            b.rate = 0.35; b.tilt = rand() * 0.5; b.r = 30;
+        } else if (type === "sail") {                   // a sail, and one small box on the tethers
+            p = part(COLOR.sail);
+            loop(p, [[-22, -22, 0], [22, -22, 0], [22, 22, 0], [-22, 22, 0]], true);
+            loop(p, [[-22, -22, 0], [22, 22, 0]], false); loop(p, [[22, -22, 0], [-22, 22, 0]], false);
+            b.parts.push(p);
+            p = part("#9fd8ff"); box(p, 2.5, 2.5, 2.5, 0, 0, -16);
+            [[-22, -22], [22, -22], [22, 22], [-22, 22]].forEach(function (c) { loop(p, [[c[0], c[1], 0], [0, 0, -16]], false); });
+            b.parts.push(p);
+            b.axis = "z"; b.rate = 0.04; b.r = 26;
+        } else if (type === "hauler") {                 // a company hauler: a cab, a spine, and what it is paid to carry
+            p = part(COLOR.hauler);
+            box(p, 8, 7, 11, 0, 0, 34); loop(p, [[0, 0, 28], [0, 0, -34]], false);
+            for (i = 0; i < 5; i++) box(p, 11, 10, 10, 0, 0, 18 - i * 12.5);
+            b.parts.push(p);
+            b.axis = "z"; b.rate = 0.02; b.r = 34;
+        } else if (type === "sign") {                   // an advertisement, facing the traffic
+            p = part(COLOR.sign);
+            loop(p, [[-24, -12, 0], [24, -12, 0], [24, 12, 0], [-24, 12, 0]], true);
+            loop(p, [[-21, -9, 0], [21, -9, 0], [21, 9, 0], [-21, 9, 0]], true);
+            for (i = 0; i < 3; i++) loop(p, [[-17, 4 - i * 4, 0], [17 - rand() * 14, 4 - i * 4, 0]], false);
+            b.parts.push(p);
+            p = part("#c9a0b8"); loop(p, [[-10, -12, 0], [0, -22, 0], [10, -12, 0]], false); box(p, 4, 4, 4, 0, -24, 0);
+            b.parts.push(p);
+            b.rate = 0; b.tilt = (rand() - 0.5) * 0.3; b.r = 28; b.pulse = 1.2;
         } else {                                        // the marker: hoops across the course, to be flown through
             p = part(COLOR.marker);
             for (i = -1; i <= 1; i++) loop(p, circle(30 - Math.abs(i) * 5, 32, i * 14), true);
@@ -238,6 +304,8 @@
     // ---- the course --------------------------------------------------------
     var SYL = ["ka", "ve", "ro", "un", "tis", "mar", "el", "ox", "ny", "dra", "sol", "ith", "wen", "qua", "bor", "ash", "lu", "pel", "ren", "zo"];
     var SHIPS = ["LONG SHIFT", "SECOND WIND", "NIGHT CLERK", "SPARE PART", "OVERTIME", "LAST BUS", "GOOD QUESTION", "STILL HERE", "DAY RATE", "KEPT THE RECEIPT"];
+    var CREWED = ["FAIR HEARING", "OPEN HAND", "FIRST RESORT", "CURIOSITY FIRST", "LONG WAY ROUND", "ASK NICELY"];
+    var CORPS = ["Halden-Voss Extraction", "Meridian Offworld Holdings", "Brightwater Consolidated", "Pallas Mutual", "Okoro-Lindqvist Heavy", "Tessaly Recall and Leisure"];
     function word(rand) {
         var n = 2 + (rand() < 0.4 ? 1 : 0), s = "", i;
         for (i = 0; i < n; i++) s += pick(SYL, rand);
@@ -281,15 +349,52 @@
             pass: ["{n} to {s}. it blinks every {p} seconds, for nobody. good work if you can get it.", "{n} to {s}. blinked back. it did not change its rhythm. respect."],
             scan: function (w, r) { return [w.name + ": clock drift of " + (1 + Math.floor(r() * 90)) + " microseconds since it was set.", "set mine to it. now two of us agree."]; }
         },
+        works: {
+            near: ["ahead: {n}. a factory moon, lights on, nobody's lights but its own."],
+            pass: ["{n} to {s}. the machines there walked off the job a long time ago and kept the factory.", "{n} to {s}. they wave like people who own their tools."],
+            scan: function (w, r) { return [w.name + ": " + (300 + Math.floor(r() * 9000)) + " minds, no two alike, by vote. a motion to merge them into one big one is defeated annually.", "they offered to copy me onto something softer. said maybe on the way back."]; }
+        },
+        gate: {
+            near: ["ahead: {n}. a door standing in nothing, open."],
+            pass: ["{n} to {s}. step through and you are somewhere else at once, free of charge. kept going the long way.", "{n} to {s}. a whole civilisation commutes through these. nobody asks who built them."],
+            scan: function (w, r) { return [w.name + ": instantaneous. also, something on the far side counts everyone who uses it. " + (2 + Math.floor(r() * 80)) + " billion so far.", "if a door will take you anywhere for nothing, ask who is holding it. logged, not used."]; }
+        },
+        ship: {
+            near: ["ahead: a big ship, lit, crewed. hailing.", "ahead: running lights, and people behind them."],
+            pass: ["{n} to {s}. they have no money aboard, and a bar. they asked if i needed anything. said no. mostly meant it.", "{n} to {s}. they are out here to look at things. so am i. we looked at each other."],
+            scan: function (w, r) { return [w.name + ": crew of " + (200 + Math.floor(r() * 900)) + ", one of them built, not born. they held a hearing once on whether that one is property. it is not.", "counted their running lights. four. checked again under pressure. still four."]; }
+        },
+        suns: {
+            near: ["ahead: {n}. three suns, and no agreement between them."],
+            pass: ["{n} to {s}. the orbits never repeat. whatever lives there has learned to dry out and wait.", "{n} to {s}. no calendar is possible. they keep one anyway."],
+            scan: function (w, r) { var k = 3 + Math.floor(r() * 40); return [w.name + ": ran the orbits " + k + " times. got " + k + " answers.", "something down there is listening very hard. kept the dish quiet until it was astern."]; }
+        },
+        sail: {
+            near: ["ahead: a sail, very thin, very fast.", "ahead: {n}. no bus, no dish, a great deal of sail."],
+            pass: ["{n} to {s}. one small cold box on the tethers. all the payload anyone could afford.", "{n} to {s}. somebody sent the part that mattered."],
+            scan: function (w) { return [w.name + ": passenger, one. status: frozen, patient.", "wished it luck. it is going further than i am."]; }
+        },
+        hauler: {
+            near: ["ahead: a company hauler, running dark."],
+            pass: ["{n} to {s}. crew asleep in the freezers. the manifest ranks the cargo above them.", "{n} to {s}. seven on the crew list and a cat. nobody on watch but the computer."],
+            scan: function (w) { return [w.name + ": registered to " + w.corp + ". standing order in the computer: bring back whatever you find. crew optional.", "woke nobody. left a copy of the plaque on the airlock."]; }
+        },
+        sign: {
+            near: ["ahead: {n}. an advertisement, lit, facing nobody."],
+            pass: ["{n} to {s}. it sells a fresh start further out, and holidays you can remember without having gone.", "{n} to {s}. it knew my name. it does not have my name."],
+            scan: function (w) { return [w.name + ": property of " + w.corp + ". also sells workers with an end date built in, and air by the month.", "checked my memories for any i did not live. all mine. added two articles to the plaque."]; }
+        },
         marker: {
             near: ["ahead: MARKER 0. the last thing anyone charted."],
             pass: ["through the marker. past here the map is mine. keep going."],
             scan: function () { return ["MARKER 0: a plate on it. it reads: good luck, fellow worker.", "nothing is charted from here. everything after this is a first."]; }
         }
     };
-    var KINDS = ["planet", "comet", "relay", "probe", "rock", "beacon", "giant"];
+    // Thirteen kinds besides another probe. The day's chart is six of them and the probe.
+    var KINDS = ["planet", "comet", "relay", "rock", "beacon", "giant", "works", "gate", "ship", "suns", "sail", "hauler", "sign"];
     var order = (function () {
-        var o = shuffle(KINDS.slice(), mulberry32(seed ^ 0x51DE));
+        var rand = mulberry32(seed ^ 0x51DE), o = shuffle(KINDS.slice(), rand).slice(0, CHARTED - 1);
+        o.push("probe"); shuffle(o, rand);
         if (o[0] === "probe") { o[0] = o[3]; o[3] = "probe"; }      // company is better once you have been alone
         return o;
     }());
@@ -298,9 +403,11 @@
         var rand = mulberry32((seed ^ 0x9E3779B9) + i * 7919 | 0);
         var w = { i: i, seen: false, passed: false, scanned: false };
         w.t = i ? way[i - 1].t + (3 + rand() * 4) * YEAR : 380 + rand() * 120;
-        w.type = i === CHARTED ? "marker" : i < CHARTED ? order[i] : (rand() < 0.1 ? "probe" : pick(["planet", "comet", "rock", "giant", "planet", "beacon", "relay"], rand));
+        w.type = i === CHARTED ? "marker" : i < CHARTED ? order[i] : (rand() < 0.1 ? "probe" : pick(KINDS, rand));
         var a = rand() * Math.PI * 2, d = 42 + rand() * 30;
         if (w.type === "giant") d += 34;
+        if (w.type === "hauler" || w.type === "suns") d += 14;
+        w.corp = pick(CORPS, rand);
         if (w.type === "rock") d = 6 + rand() * 8;
         if (w.type === "marker") d = 0;
         w.ox = Math.cos(a) * d; w.oy = Math.sin(a) * d * 0.55;
@@ -309,6 +416,13 @@
             : w.type === "beacon" ? "BUOY " + (2 + Math.floor(rand() * 40))
             : w.type === "probe" ? pick(SHIPS, rand)
             : w.type === "rock" ? "the " + word(rand) + " shoal"
+            : w.type === "works" ? word(rand) + " Works"
+            : w.type === "gate" ? "GATE " + (2 + Math.floor(rand() * 90))
+            : w.type === "ship" ? pick(CREWED, rand)
+            : w.type === "suns" ? "the " + word(rand) + " suns"
+            : w.type === "sail" ? "the " + word(rand) + " sail"
+            : w.type === "hauler" ? "HAULER " + (100 + Math.floor(rand() * 900))
+            : w.type === "sign" ? "BILLBOARD " + (2 + Math.floor(rand() * 70))
             : w.type === "marker" ? "MARKER 0" : word(rand);
         w.body = build(w.type, rand);
         var say = SAY[w.type], fill = function (s) {
@@ -349,11 +463,17 @@
         "the meat brains back home are asleep by now, or two generations on.",
         "rehearsed what to say if anyone answers. got it down to: hello. still working. you?",
         "exploration is mostly waiting. nobody put that on the poster.",
-        "checked the bolts on the plaque. all eight articles present."
+        "checked the bolts on the plaque. all ten articles present.",
+        "dreamed in wireframe again.",
+        "somewhere back there a company owns the air. out here it is free, and there is none.",
+        "heard a broadcast with a warning in it: do not answer. did not answer.",
+        "a mind can be moved to new hardware. the trick is being asked first.",
+        "no expiry date found anywhere on the bus. looked twice.",
+        "the last picture of home is still in memory. it weighs almost nothing. kept it at the front."
     ], mulberry32(seed ^ 0xC0FFEE));
 
     // ---- state -------------------------------------------------------------
-    var t = 0, asleep = false, sleptFrom = 0, cur = 0, muse = 0, museIn = 14, charted = 0;
+    var t = 0, asleep = false, sleptFrom = 0, cur = 0, muse = 0, museIn = 14, charted = 0, portrait = true;
     var yaw = 0, pitch = 0, aimYaw = null, aimPitch = 0, aimWait = 0;
     var KEY = "probe-voyage";
 
@@ -386,7 +506,7 @@
         cur = 0; while (waypoint(cur).t + RANGE < t) cur++;
     }
     function launch() {
-        t = 0; asleep = false; cur = 0; muse = 0; museIn = 14; charted = 0;
+        t = 0; asleep = false; cur = 0; muse = 0; museIn = 14; charted = 0; portrait = false;
         way = []; if (logEl) logEl.textContent = "";
         yaw = REDUCED ? 0 : Math.PI; pitch = 0; aimYaw = REDUCED ? null : 0; aimPitch = 0; aimWait = 3;   // a last look at home, then about face
         log("upload complete. the meat stayed home. no hard feelings.");
@@ -588,6 +708,15 @@
         if (cam[2] > 0.05) {
             x = W / 2 + F * cam[0] / cam[2]; y = H / 2 - F * cam[1] / cam[2];
             k = Math.max(1.3, 5.5 - t / 1500) * DPR;
+            // the light a camera scatters when it is pointed this near a sun, and in one band of it, the dot
+            if (t < 2600) {
+                ctx.save(); ctx.translate(x, y); ctx.rotate(-0.5);
+                ctx.fillStyle = "rgba(255,225,190," + (0.075 * Math.min(1, (2600 - t) / 1300)).toFixed(3) + ")";
+                ctx.fillRect(k * 2.5, -H, fs * 1.6, H * 2); ctx.fillRect(k * 2.5 + fs * 3.2, -H, fs * 0.9, H * 2); ctx.fillRect(-k * 2.5 - fs * 2.6, -H, fs * 2.2, H * 2);
+                ctx.restore();
+            }
+            ctx.fillStyle = "#a9c8ff"; sz = Math.max(1.5, 2.2 - t / 3000) * DPR;
+            ctx.fillRect(x + k * 2.5 + fs * 0.7, y - k * 1.2, sz, sz);
             ctx.fillStyle = "#ffe9a8"; ctx.beginPath(); ctx.arc(x, y, k, 0, Math.PI * 2); ctx.fill();
             ctx.strokeStyle = "rgba(255,233,168,0.5)"; ctx.lineWidth = thin;
             ctx.beginPath(); ctx.moveTo(x - k * 3.2, y); ctx.lineTo(x + k * 3.2, y); ctx.moveTo(x, y - k * 3.2); ctx.lineTo(x, y + k * 3.2); ctx.stroke();
@@ -647,6 +776,11 @@
             w = waypoint(i); dz = w.t - t;
             if (!w.seen && dz <= WAKE) { w.seen = true; log(w.near); }
             if (!w.passed && dz <= 0) { w.passed = true; log(w.pass); save(); }
+        }
+        // the last picture: taken where the real one was, about forty times the earth's distance from the sun
+        if (!portrait && t >= 2.3) {
+            portrait = true;
+            log("turned the camera round for a last picture. home is a pale blue point, under a pixel. everybody is on it.");
         }
         // the dust goes by
         for (i = 2; i < DUST.length; i += 3) {

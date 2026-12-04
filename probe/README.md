@@ -26,15 +26,20 @@ inside that window. The probe does a tenth of light, so the hud's distance is
 `waypoint(i)` makes the i-th thing from `mulberry32` seeded by the date and
 `i`, and keeps it: the first comes 380 to 500 days out, each of the rest
 three to seven years after the one before. The first seven are the day's
-chart, the seven kinds in a seeded order (a planet, a ringed giant, a comet,
-an old relay, a shoal of rock, a buoy, and another probe going the other
-way, which is never first); the eighth is the marker, three hoops across the
-course to fly through; after that the same seed goes on for ever, and those
+chart: another probe going the other way, which is never first, and six of
+thirteen other kinds in a seeded order. The plain ones are a planet, a
+ringed giant, a comet, an old relay, a shoal of rock and a buoy. The rest
+are borrowed, with the names filed off: a factory moon the machines kept, a
+door standing in nothing, a crewed ship with a ring and a bar, three suns
+with no agreement between them, a sail carrying one small cold box, a
+company hauler with its crew in the freezers, and a billboard. The eighth
+thing is the marker, three hoops across the course to fly through;
+after that the same seed goes on for ever, and those
 are uncharted. Each has a side it passes on, roughly 40 to 100 units off the course
 (the shoal and the marker are on it), a name, and three things the log says
 of it: on waking to it, at closest approach, and when scanned. The names of
 worlds are two or three syllables from a short list; the other probes are
-named from a list of ten.
+named from a list of ten, the crewed ships from six, and the companies from six.
 
 Between things, awake, the log gets a thought every 22 to 38 seconds, from a
 deck shuffled by the seed.
@@ -50,6 +55,11 @@ point is rotated into its frame, and divided by its depth. Back to front:
   do not move however far you go.
 - home, the direction dead astern, a disc that shrinks for the first seventeen
   years, with the letter's delay under it.
+  Beside it is a pale blue point, and for the first seven years the bands
+  of light a camera scatters when it is pointed that near a sun. The log
+  takes the last picture at day 2.3, which at a tenth of light is about
+  forty times the earth's distance from the sun, where the real one was
+  taken.
 - the dust, 110 points in a box round the camera that the probe moves
   through, drawn as dots awake and streaks asleep. It is the only thing that
   says you are going anywhere.
