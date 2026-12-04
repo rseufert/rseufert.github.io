@@ -18,7 +18,7 @@
 			<!-- Two rows: the work, then the play. ~ is home, as it is at a prompt.
 			     The page you are on is marked (aria-current), by the start of its address.
 			     On a phone the play row folds behind [play], a checkbox and no script. -->
-			{% assign u = page.url %}{% assign seg = u | split: '/' %}{% assign s1 = seg[1] | default: '' %}{% assign toys = 'arena backrooms intro city golf temple paper' | split: ' ' %}
+			{% assign u = page.url %}{% assign seg = u | split: '/' %}{% assign s1 = seg[1] | default: '' %}{% assign toys = 'arena backrooms intro city golf temple paper probe' | split: ' ' %}
 			<nav>
 				<input type="checkbox" id="nav-play" class="fold"{% if toys contains s1 %} checked{% endif %}>
 	    		<ul>
@@ -38,6 +38,7 @@
 	        		<li><a href="/golf/"{% if s1 == 'golf' %} aria-current="page"{% endif %}>golf</a></li>
 	        		<li><a href="/temple/"{% if s1 == 'temple' %} aria-current="page"{% endif %}>temple</a></li>
 	        		<li><a href="/paper/"{% if s1 == 'paper' %} aria-current="page"{% endif %}>paper</a></li>
+	        		<li><a href="/probe/"{% if s1 == 'probe' %} aria-current="page"{% endif %}>probe</a></li>
 	    		</ul>
 			</nav>
 			{% unless page.nostrip %}<a class="julia" href="/julia/" title="a julia set, zooming; click for the whole page"><canvas class="julia" aria-hidden="true"></canvas></a>

@@ -14,6 +14,7 @@ works, so a piece can be read and discussed on its own:
 | [`golf/`](golf/) | nine holes in phosphor, a course of the day, and a trackball swing | [README](golf/README.md) |
 | [`temple/`](temple/) | a nave of sixteen gnostic signs round the Monad, explained, and a library of public-domain esoteric texts | [README](temple/README.md) |
 | [`paper/`](paper/) | the Daily Seed: the site's newspaper, set each midnight from the date | [README](paper/README.md) |
+| [`probe/`](probe/) | a mind in a satellite: a wireframe void, a course charted from the date, and a union plaque | [README](probe/README.md) |
 | [`dashboard/`](dashboard/) | public data feeds, drawn with D3 | [README](dashboard/README.md) |
 
 `css/main.css` is the site's bones; a toy's stylesheet sits in its folder and

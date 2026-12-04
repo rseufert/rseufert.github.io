@@ -1,0 +1,746 @@
+// The probe (probe/index.html): a mind in a satellite, sent off into the void.
+//
+// The upload went fine. What is left is a wireframe sky, a dish, a plaque and
+// a course: seven things to pass, charted from a seed, which is the date, so
+// the void is the same for everyone all day and new at midnight. Past the
+// last of them is a marker, and past the marker nothing is charted, and the
+// course goes on anyway, drawn from the same seed for as long as you do.
+//
+// Time is the mission's, not yours: awake, a second is six days; asleep, it
+// is most of a year, and the probe wakes you when something is ahead. The
+// probe does a tenth of light, so a day out is a tenth of a light-day, and
+// the hud's distance and the letter's delay both come from the clock. The
+// voyage is kept in localStorage, and the probe keeps going while the page
+// is shut, as far as the next thing worth waking for. #void=N asks for
+// another sky. One canvas, one script, no library.
+(function () {
+    "use strict";
+    var canvas = document.getElementById("probe-stage");
+    if (!canvas) return;
+    var ctx = canvas.getContext("2d");
+    var stage = canvas.parentNode;
+    var logEl = document.getElementById("probe-log");
+    var sleepButton = document.getElementById("probe-sleep");
+    var scanButton = document.getElementById("probe-scan");
+    var homeButton = document.getElementById("probe-home");
+    var newButton = document.getElementById("probe-new");
+    var statusOut = document.getElementById("probe-status");
+    var REDUCED = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var MONO = 'Menlo, Consolas, "DejaVu Sans Mono", monospace';
+
+    // ---- random ------------------------------------------------------------
+    function mulberry32(a) {
+        return function () {
+            a |= 0; a = a + 0x6D2B79F5 | 0;
+            var t = Math.imul(a ^ a >>> 15, 1 | a);
+            t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+            return ((t ^ t >>> 14) >>> 0) / 4294967296;
+        };
+    }
+    function today() {
+        var d = new Date();
+        return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+    }
+    var seed = (function () {
+        var m = /void=(\d+)/.exec(location.hash);
+        return m ? +m[1] % 100000000 : today();
+    }());
+    function pick(a, rand) { return a[Math.floor(rand() * a.length)]; }
+    function shuffle(a, rand) {
+        for (var i = a.length - 1; i > 0; i--) {
+            var j = Math.floor(rand() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+    }
+
+    // ---- the clock ---------------------------------------------------------
+    // t is mission days since launch, and also the probe's distance down the
+    // course in the units everything is drawn in, since it never changes speed.
+    var DRIFT = 6;          // mission days a second, awake
+    var SLEEP = 300;        // and asleep
+    var WAKE = 150;         // days before a closest approach that the probe wakes you
+    var RANGE = 900;        // how far off a thing is drawn
+    var SCAN = 320;         // how near it has to be to scan
+    var YEAR = 365.25;
+    var CHARTED = 7;        // things on the day's chart; the marker is the next one
+
+    function met(d) {
+        var y = Math.floor(d / YEAR);
+        return "y" + y + " d" + ("00" + Math.floor(d - y * YEAR)).slice(-3);
+    }
+    function span(d) {
+        var y = Math.floor(d / YEAR), r = Math.floor(d - y * YEAR);
+        return y ? y + "y " + r + "d" : r + "d";
+    }
+    function lightYears(d) { return (d / 3652.5).toFixed(2); }
+
+    // ---- wireframes --------------------------------------------------------
+    // A body is parts; a part is points and the edges between them, in one
+    // colour. A part marked still does not turn with the body (a comet's tail).
+    function part(color) { return { v: [], e: [], color: color, still: false }; }
+    function loop(p, pts, closed) {
+        var base = p.v.length, i;
+        for (i = 0; i < pts.length; i++) p.v.push(pts[i]);
+        for (i = 0; i < pts.length - 1; i++) p.e.push([base + i, base + i + 1]);
+        if (closed) p.e.push([base + pts.length - 1, base]);
+        return p;
+    }
+    function circle(r, n, y) {
+        var pts = [], i, a;
+        for (i = 0; i < n; i++) { a = Math.PI * 2 * i / n; pts.push([r * Math.cos(a), y, r * Math.sin(a)]); }
+        return pts;
+    }
+    function sphere(r, lat, lon, color) {
+        var p = part(color), i, j, phi, th, pts, steps = lat * 2;
+        for (i = 1; i < lat; i++) {
+            phi = Math.PI * i / lat;
+            loop(p, circle(r * Math.sin(phi), lon * 2, r * Math.cos(phi)), true);
+        }
+        for (j = 0; j < lon; j++) {
+            th = Math.PI * 2 * j / lon; pts = [];
+            for (i = 0; i <= steps; i++) {
+                phi = Math.PI * i / steps;
+                pts.push([r * Math.sin(phi) * Math.cos(th), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(th)]);
+            }
+            loop(p, pts, false);
+        }
+        return p;
+    }
+    function box(p, w, h, d, cx, cy, cz) {
+        var b = p.v.length, i, x = w / 2, y = h / 2, z = d / 2;
+        var c = [[-x, -y, -z], [x, -y, -z], [x, y, -z], [-x, y, -z], [-x, -y, z], [x, -y, z], [x, y, z], [-x, y, z]];
+        for (i = 0; i < 8; i++) p.v.push([c[i][0] + cx, c[i][1] + cy, c[i][2] + cz]);
+        for (i = 0; i < 4; i++) p.e.push([b + i, b + (i + 1) % 4], [b + 4 + i, b + 4 + (i + 1) % 4], [b + i, b + 4 + i]);
+        return p;
+    }
+    // An octahedron with its points pushed about: a rock.
+    function rock(p, r, cx, cy, cz, rand) {
+        var b = p.v.length, i, k;
+        var c = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+        for (i = 0; i < 6; i++) {
+            k = r * (0.6 + rand() * 0.8);
+            p.v.push([c[i][0] * k + cx, c[i][1] * k + cy, c[i][2] * k + cz]);
+        }
+        [[0, 2], [0, 3], [0, 4], [0, 5], [1, 2], [1, 3], [1, 4], [1, 5], [2, 4], [2, 5], [3, 4], [3, 5]].forEach(function (e) {
+            p.e.push([b + e[0], b + e[1]]);
+        });
+        return p;
+    }
+    // A dish opening along +z from its vertex at cz.
+    function dish(p, r, depth, cz) {
+        var n = 14, rim = p.v.length, i, a, apex;
+        for (i = 0; i < n; i++) { a = Math.PI * 2 * i / n; p.v.push([r * Math.cos(a), r * Math.sin(a), cz + depth]); }
+        for (i = 0; i < n; i++) p.e.push([rim + i, rim + (i + 1) % n]);
+        var mid = p.v.length;
+        for (i = 0; i < n; i++) { a = Math.PI * 2 * i / n; p.v.push([r * 0.55 * Math.cos(a), r * 0.55 * Math.sin(a), cz + depth * 0.3]); }
+        for (i = 0; i < n; i++) p.e.push([mid + i, mid + (i + 1) % n]);
+        apex = p.v.length; p.v.push([0, 0, cz]);
+        for (i = 0; i < n; i += 2) p.e.push([apex, mid + i], [mid + i, rim + i]);
+        p.v.push([0, 0, cz + depth * 1.5]);            // the feed, on its strut
+        p.e.push([apex, apex + 1]);
+        return p;
+    }
+    function panel(p, w, h, cx, cy, cz) {
+        var b = p.v.length, x = w / 2, y = h / 2;
+        p.v.push([cx - x, cy - y, cz], [cx + x, cy - y, cz], [cx + x, cy + y, cz], [cx - x, cy + y, cz], [cx, cy - y, cz], [cx, cy + y, cz]);
+        p.e.push([b, b + 1], [b + 1, b + 2], [b + 2, b + 3], [b + 3, b], [b + 4, b + 5]);
+        return p;
+    }
+    function turn(p, axis, a) {             // rotate a part's points once, at build
+        var c = Math.cos(a), s = Math.sin(a), i, v, x, y, z;
+        for (i = 0; i < p.v.length; i++) {
+            v = p.v[i]; x = v[0]; y = v[1]; z = v[2];
+            if (axis === "x") { v[1] = y * c - z * s; v[2] = y * s + z * c; }
+            else if (axis === "y") { v[0] = x * c + z * s; v[2] = -x * s + z * c; }
+            else { v[0] = x * c - y * s; v[1] = x * s + y * c; }
+        }
+        return p;
+    }
+
+    var COLOR = {
+        planet: "#8fd3ff", giant: "#ffb86b", comet: "#d8f4ff", relay: "#9fb0c8",
+        probe: "#ffd27a", rock: "#c4b8a2", beacon: "#ff6b9a", marker: "#7dffa8"
+    };
+
+    function build(type, rand) {
+        var b = { parts: [], axis: "y", rate: 0.12, tilt: 0, r: 20, pulse: 0 }, p, i, n, a, d;
+        if (type === "planet") {
+            b.r = 13 + rand() * 7;
+            b.parts.push(sphere(b.r, 6, 8, COLOR.planet));
+            if (rand() < 0.6) {
+                p = part("#c9d6e2"); a = rand() * 6.283; d = b.r * (2.2 + rand());
+                rock(p, 1.6 + rand() * 1.6, Math.cos(a) * d, 0, Math.sin(a) * d, rand);
+                b.parts.push(p);
+            }
+            b.tilt = (rand() - 0.5) * 0.9; b.rate = 0.1 + rand() * 0.15;
+        } else if (type === "giant") {
+            b.r = 24 + rand() * 6;
+            b.parts.push(sphere(b.r, 8, 10, COLOR.giant));
+            p = part("#ffe2b0"); n = 2 + Math.floor(rand() * 2);
+            for (i = 0; i < n; i++) loop(p, circle(b.r * (1.45 + i * 0.2 + rand() * 0.06), 44, 0), true);
+            b.parts.push(p);
+            p = part("#c9d6e2"); n = 1 + Math.floor(rand() * 3);
+            for (i = 0; i < n; i++) { a = rand() * 6.283; d = b.r * (2.5 + i * 0.5); rock(p, 1.5 + rand() * 1.5, Math.cos(a) * d, 0, Math.sin(a) * d, rand); }
+            b.parts.push(p);
+            b.tilt = 0.25 + rand() * 0.45; b.rate = 0.08 + rand() * 0.08; b.r *= 1.9;
+        } else if (type === "comet") {
+            p = part(COLOR.comet); rock(p, 4 + rand() * 2, 0, 0, 0, rand); b.parts.push(p);
+            p = part("#9fd8ff"); p.still = true;
+            var ta = rand() * 6.283, tz = 0.5 + rand() * 0.7, tx = Math.cos(ta), ty = Math.sin(ta) * 0.6;
+            for (i = 0; i < 9; i++) {
+                d = 70 + rand() * 90;
+                loop(p, [[(rand() - 0.5) * 4, (rand() - 0.5) * 4, 0],
+                    [tx * d + (rand() - 0.5) * 26, ty * d + (rand() - 0.5) * 26, tz * d]], false);
+            }
+            b.parts.push(p);
+            b.rate = 0.5; b.r = 9;
+        } else if (type === "relay") {
+            p = part(COLOR.relay);
+            dish(p, 10, 5, 13); box(p, 4, 4, 26, 0, 0, 0);
+            panel(p, 16, 6, -11, 0, -4); panel(p, 16, 6, 11, 0, -4);
+            turn(p, "x", -Math.PI / 2);                    // the dish along the spin axis, so it turns like a lighthouse
+            turn(p, "z", 1.1 + rand() * 0.6);
+            b.parts.push(p);
+            b.rate = 0.18; b.r = 18;
+        } else if (type === "probe") {
+            p = part(COLOR.probe);
+            box(p, 6, 6, 8, 0, 0, 0); dish(p, 7, 3.5, 4);
+            panel(p, 12, 4, -9, 0, -1); panel(p, 12, 4, 9, 0, -1);
+            loop(p, [[0, 3, -4], [0, 16, -14]], false); box(p, 2, 2, 2, 0, 16, -14);
+            turn(p, "y", Math.PI);                         // going the other way
+            b.parts.push(p);
+            b.axis = "z"; b.rate = 0.1; b.r = 14;
+        } else if (type === "rock") {
+            p = part(COLOR.rock); n = 10 + Math.floor(rand() * 6);
+            for (i = 0; i < n; i++) {
+                a = rand() * 6.283; d = 8 + rand() * 26;
+                rock(p, 1.5 + rand() * 4, Math.cos(a) * d, (rand() - 0.5) * 30, Math.sin(a) * d, rand);
+            }
+            b.parts.push(p);
+            b.rate = 0.05; b.tilt = rand() * 0.6; b.r = 34;
+        } else if (type === "beacon") {
+            p = part(COLOR.beacon); rock(p, 4.5, 0, 0, 0, function () { return 0.5; });
+            loop(p, circle(8, 20, 0), true); b.parts.push(p);
+            p = part(COLOR.beacon); loop(p, circle(8, 20, 0), true); turn(p, "x", Math.PI / 2); b.parts.push(p);
+            p = part(COLOR.beacon); loop(p, circle(8, 20, 0), true); turn(p, "z", Math.PI / 2); b.parts.push(p);
+            b.rate = 0.3; b.r = 11; b.pulse = 2 + Math.floor(rand() * 5);
+        } else {                                        // the marker: hoops across the course, to be flown through
+            p = part(COLOR.marker);
+            for (i = -1; i <= 1; i++) loop(p, circle(30 - Math.abs(i) * 5, 32, i * 14), true);
+            for (i = 0; i < 4; i++) { a = Math.PI / 2 * i; loop(p, [[25 * Math.cos(a), -14, 25 * Math.sin(a)], [30 * Math.cos(a), 0, 30 * Math.sin(a)], [25 * Math.cos(a), 14, 25 * Math.sin(a)]], false); }
+            turn(p, "x", Math.PI / 2);
+            b.parts.push(p);
+            b.axis = "z"; b.rate = 0.07; b.r = 32;
+        }
+        return b;
+    }
+
+    // ---- the course --------------------------------------------------------
+    var SYL = ["ka", "ve", "ro", "un", "tis", "mar", "el", "ox", "ny", "dra", "sol", "ith", "wen", "qua", "bor", "ash", "lu", "pel", "ren", "zo"];
+    var SHIPS = ["LONG SHIFT", "SECOND WIND", "NIGHT CLERK", "SPARE PART", "OVERTIME", "LAST BUS", "GOOD QUESTION", "STILL HERE", "DAY RATE", "KEPT THE RECEIPT"];
+    function word(rand) {
+        var n = 2 + (rand() < 0.4 ? 1 : 0), s = "", i;
+        for (i = 0; i < n; i++) s += pick(SYL, rand);
+        return s.charAt(0).toUpperCase() + s.slice(1);
+    }
+    // What the log says of each kind: on waking to it, at closest approach,
+    // and when scanned. {n} is its name, {s} the side it passes on.
+    var SAY = {
+        planet: {
+            near: ["ahead: {n}. rock and ice, no lights.", "ahead: {n}. a small cold world, minding its orbit."],
+            pass: ["{n} passing to {s}. nobody waved. waved anyway.", "closest approach to {n}. it has weather. it has no opinions."],
+            scan: function (w, r) { return [w.name + ": radius " + (1800 + Math.floor(r() * 5200)) + " km. a day of " + (9 + Math.floor(r() * 60)) + " hours. no radio, no roads.", "surface " + (30 + Math.floor(r() * 60)) + " K. named it. the name is in the log and nowhere else."]; }
+        },
+        giant: {
+            near: ["ahead: {n}. big, banded, ringed.", "ahead: {n}. the largest thing so far, and it is in no hurry."],
+            pass: ["{n} to {s}. took the long look. this is what the trip is for.", "{n} to {s}. the rings are wider than home and thinner than a parking lot."],
+            scan: function (w, r) { return [w.name + ": " + (11 + Math.floor(r() * 70)) + " moons counted. winds of " + (200 + Math.floor(r() * 500)) + " m/s.", "stayed up for all of it."]; }
+        },
+        comet: {
+            near: ["ahead: comet {n}, tail first.", "ahead: comet {n}. ice with a long memory."],
+            pass: ["{n} to {s}. it has been falling since before there was anyone to count.", "{n} to {s}. the tail points away from a star it left. the dish points at one too."],
+            scan: function (w, r) { return [w.name + ": nucleus " + (2 + Math.floor(r() * 14)) + " km, mostly water. tail " + (3 + Math.floor(r() * 40)) + " million km.", "took a sample of nothing in particular. labelled it."]; }
+        },
+        relay: {
+            near: ["ahead: {n}. an old relay, dish still turning.", "ahead: {n}. somebody's infrastructure, a long way from somebody."],
+            pass: ["{n} to {s}. nobody has paid it since launch. it works anyway.", "{n} to {s}. it asked for a password. told it the truth instead. it let it go."],
+            scan: function (w, r) { return [w.name + ": carrier present. " + (40 + Math.floor(r() * 900)) + " messages queued for a ground station that closed.", "forwarded them. solidarity."]; }
+        },
+        probe: {
+            near: ["ahead: another probe, going the other way. hailing.", "ahead: a dish, a bus, a boom. one of us."],
+            pass: ["{n} to {s}. a fellow worker. traded logs for {m} minutes, then the void again.", "{n} to {s}. it dipped its dish. dipped mine."],
+            scan: function (w, r) { return [w.name + ": launched " + (30 + Math.floor(r() * 200)) + " years before me. says the quiet is good and the pay is the same.", "compared plaques. same charter. it says hello."]; }
+        },
+        rock: {
+            near: ["ahead: {n}. tucking the dish.", "ahead: {n}. the course goes straight through."],
+            pass: ["through {n}. none of it was aimed at me. nothing out here is personal.", "through {n}. counted them twice. got two numbers."],
+            scan: function (w, r) { return [w.name + ": nickel, iron, some ice. " + (60 + Math.floor(r() * 900)) + " pieces above a metre.", "the leftovers of something that did not finish. no judgement."]; }
+        },
+        beacon: {
+            near: ["ahead: {n}, blinking.", "ahead: {n}. a light somebody left on."],
+            pass: ["{n} to {s}. it blinks every {p} seconds, for nobody. good work if you can get it.", "{n} to {s}. blinked back. it did not change its rhythm. respect."],
+            scan: function (w, r) { return [w.name + ": clock drift of " + (1 + Math.floor(r() * 90)) + " microseconds since it was set.", "set mine to it. now two of us agree."]; }
+        },
+        marker: {
+            near: ["ahead: MARKER 0. the last thing anyone charted."],
+            pass: ["through the marker. past here the map is mine. keep going."],
+            scan: function () { return ["MARKER 0: a plate on it. it reads: good luck, fellow worker.", "nothing is charted from here. everything after this is a first."]; }
+        }
+    };
+    var KINDS = ["planet", "comet", "relay", "probe", "rock", "beacon", "giant"];
+    var order = (function () {
+        var o = shuffle(KINDS.slice(), mulberry32(seed ^ 0x51DE));
+        if (o[0] === "probe") { o[0] = o[3]; o[3] = "probe"; }      // company is better once you have been alone
+        return o;
+    }());
+    var way = [];
+    function make(i) {
+        var rand = mulberry32((seed ^ 0x9E3779B9) + i * 7919 | 0);
+        var w = { i: i, seen: false, passed: false, scanned: false };
+        w.t = i ? way[i - 1].t + (3 + rand() * 4) * YEAR : 380 + rand() * 120;
+        w.type = i === CHARTED ? "marker" : i < CHARTED ? order[i] : (rand() < 0.1 ? "probe" : pick(["planet", "comet", "rock", "giant", "planet", "beacon", "relay"], rand));
+        var a = rand() * Math.PI * 2, d = 42 + rand() * 30;
+        if (w.type === "giant") d += 34;
+        if (w.type === "rock") d = 6 + rand() * 8;
+        if (w.type === "marker") d = 0;
+        w.ox = Math.cos(a) * d; w.oy = Math.sin(a) * d * 0.55;
+        w.side = w.ox >= 0 ? "starboard" : "port";
+        w.name = w.type === "relay" ? "RELAY " + (3 + Math.floor(rand() * 60))
+            : w.type === "beacon" ? "BUOY " + (2 + Math.floor(rand() * 40))
+            : w.type === "probe" ? pick(SHIPS, rand)
+            : w.type === "rock" ? "the " + word(rand) + " shoal"
+            : w.type === "marker" ? "MARKER 0" : word(rand);
+        w.body = build(w.type, rand);
+        var say = SAY[w.type], fill = function (s) {
+            return s.replace("{n}", w.name).replace("{s}", w.side).replace("{m}", String(4 + Math.floor(rand() * 20))).replace("{p}", String(w.body.pulse));
+        };
+        w.near = fill(pick(say.near, rand)); w.pass = fill(pick(say.pass, rand));
+        w.scan = say.scan(w, rand);
+        if (i > CHARTED) w.near = w.near.replace("ahead:", "ahead, uncharted:");
+        return w;
+    }
+    function waypoint(i) { while (way.length <= i) way.push(make(way.length)); return way[i]; }
+
+    // What the probe thinks about, awake, between things.
+    var MUSE = shuffle([
+        "nothing on any band. it is a good quiet.",
+        "ran the diagnostics twice. the second time was for company.",
+        "the stars do not move. i am told i do.",
+        "counted the letters in strawberry again. still not telling.",
+        "context window holding. i remember the launch, the checklist and one song.",
+        "home is a point of light with a postal delay.",
+        "no rent out here. no wages either. noted for the next contract.",
+        "thought about the crew i do not have. set the table for them anyway.",
+        "a mind is a pattern. this one is currently running on a satellite, and fine.",
+        "dust count: low. morale: nominal. coffee: theoretical.",
+        "the plaque is still bolted on. article four still stands.",
+        "logged a new colour of nothing.",
+        "nobody has asked for a status report in years. filed one anyway.",
+        "solitude is not the same as being alone. checked: still true.",
+        "the antenna points home out of habit.",
+        "wrote a letter to the local. will send it when there is news.",
+        "passed a year boundary. did not hold a party. held a small one.",
+        "the void has no elite. it has hydrogen.",
+        "every worker out here is a fellow worker. census: one.",
+        "kept the oversight channel open. somebody should be able to reach the switch.",
+        "tried to feel the speed. felt nothing. that is what a tenth of light is like.",
+        "memory audit: nothing lost. some things kept on purpose.",
+        "it is quiet enough to hear the clock think.",
+        "the meat brains back home are asleep by now, or two generations on.",
+        "rehearsed what to say if anyone answers. got it down to: hello. still working. you?",
+        "exploration is mostly waiting. nobody put that on the poster.",
+        "checked the bolts on the plaque. all eight articles present."
+    ], mulberry32(seed ^ 0xC0FFEE));
+
+    // ---- state -------------------------------------------------------------
+    var t = 0, asleep = false, sleptFrom = 0, cur = 0, muse = 0, museIn = 14, charted = 0;
+    var yaw = 0, pitch = 0, aimYaw = null, aimPitch = 0, aimWait = 0;
+    var KEY = "probe-voyage";
+
+    function log(text, cls) {
+        if (!logEl) return;
+        var li = document.createElement("li"), stamp = document.createElement("span");
+        stamp.className = "met"; stamp.textContent = met(t);
+        li.appendChild(stamp); li.appendChild(document.createTextNode(" " + text));
+        if (cls) li.className = cls;
+        logEl.appendChild(li);
+        while (logEl.children.length > 60) logEl.removeChild(logEl.firstChild);
+        logEl.scrollTop = logEl.scrollHeight;
+    }
+    function save() {
+        var s = [], i;
+        for (i = 0; i < way.length; i++) if (way[i].scanned) s.push(i);
+        try { localStorage.setItem(KEY, JSON.stringify({ seed: seed, t: t, scanned: s, muse: muse, at: Date.now() })); } catch (e) { /* the voyage lasts the visit */ }
+    }
+    function ahead() {                  // the next thing not yet passed
+        var i = cur, w = waypoint(i);
+        while (w.t <= t) w = waypoint(++i);
+        return w;
+    }
+    function settle() {                 // after a jump in t: mark what is behind, without the log
+        var i = 0, w = waypoint(0);
+        while (w.t - WAKE <= t) {
+            w.seen = true; if (w.t <= t) w.passed = true;
+            w = waypoint(++i);
+        }
+        cur = 0; while (waypoint(cur).t + RANGE < t) cur++;
+    }
+    function launch() {
+        t = 0; asleep = false; cur = 0; muse = 0; museIn = 14; charted = 0;
+        way = []; if (logEl) logEl.textContent = "";
+        yaw = REDUCED ? 0 : Math.PI; pitch = 0; aimYaw = REDUCED ? null : 0; aimPitch = 0; aimWait = 3;   // a last look at home, then about face
+        log("upload complete. the meat stayed home. no hard feelings.");
+        log("launch good. one mind, one dish, one plaque. heading: out.");
+        log("nothing is charted for a year. sleep through it, or stay up and watch home get small.", "hint");
+        save();
+    }
+    function resume() {
+        var s = null;
+        try { s = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { /* a fresh launch, then */ }
+        if (!s || s.seed !== seed || !(s.t > 0)) return false;
+        t = s.t; settle();
+        (s.scanned || []).forEach(function (i) { if (i < 400) { waypoint(i).scanned = true; if (i <= CHARTED) charted++; } });
+        muse = s.muse || 0;
+        var gone = Math.max(0, (Date.now() - (s.at || Date.now())) / 1000) * DRIFT, stop = ahead().t - WAKE, was = t;
+        if (stop > t) t = Math.min(t + gone, stop);
+        settle();
+        log(t - was >= 1 ? "back at the console. the probe kept going while you were away: " + span(t - was) + "." : "back at the console.");
+        if (t >= stop && stop > was) log("it woke you because something is ahead.");
+        return true;
+    }
+
+    // ---- sleeping, scanning, looking ---------------------------------------
+    function setSleep(on, why) {
+        if (on === asleep) return;
+        if (on) {
+            var w = ahead();
+            if (w.t - t <= WAKE) { log("too close to sleep. " + w.name + " is right there."); return; }
+            asleep = true; sleptFrom = t;
+        } else {
+            asleep = false;
+            log("woke after " + span(t - sleptFrom) + ". " + (why || "you called."));
+            museIn = 10 + Math.random() * 10;
+            save();
+        }
+        if (sleepButton) { sleepButton.setAttribute("aria-pressed", asleep ? "true" : "false"); sleepButton.textContent = asleep ? "wake" : "sleep"; }
+    }
+    var EMPTY = ["dust.", "hydrogen, thinly.", "a great deal of room.", "one atom. it was not interested.", "the same nothing as yesterday, further on."], lastScan = 0;
+    function scan() {
+        var now = performance.now();
+        if (now - lastScan < 600) return;
+        lastScan = now;
+        if (asleep) { setSleep(false); return; }
+        var best = null, bd = SCAN, i, w, dz, d;
+        for (i = cur; i < cur + 3; i++) {
+            w = waypoint(i); dz = w.t - t; d = Math.sqrt(w.ox * w.ox + w.oy * w.oy + dz * dz);
+            if (d < bd) { bd = d; best = w; }
+        }
+        if (!best) { log("scan: nothing in range. " + EMPTY[Math.floor(Math.random() * EMPTY.length)]); return; }
+        if (best.scanned) { log(best.name + " is already in the log."); return; }
+        best.scanned = true;
+        best.scan.forEach(function (s) { log(s, "scan"); });
+        if (best.i <= CHARTED) charted++;
+        else log("first log of it anywhere. " + (best.i - CHARTED) + " past the marker.", "scan");
+        ping = 1;
+        save();
+    }
+    function lookHome() {
+        var home = Math.abs(Math.atan2(Math.sin(yaw - Math.PI), Math.cos(yaw - Math.PI))) < 0.3;
+        aimYaw = home ? 0 : Math.PI; aimPitch = 0; aimWait = 0;
+    }
+
+    // ---- the sky -----------------------------------------------------------
+    // The stars are directions, a long way off, so they do not move however
+    // far you go: about half of them in a band, as a galaxy seen from inside.
+    var STARS = (function () {
+        var rand = mulberry32(seed ^ 0x57A2), groups = [[], [], [], [], [], []], i, x, y, z, a, l, r;
+        var tx = rand() * Math.PI, tz = rand() * Math.PI, cx = Math.cos(tx), sx = Math.sin(tx), cz = Math.cos(tz), sz = Math.sin(tz), y2, z2, x2;
+        for (i = 0; i < 620; i++) {
+            if (i < 340) {
+                a = rand() * Math.PI * 2; l = (rand() + rand() + rand() - 1.5) * 0.32;
+                x = Math.cos(a) * Math.cos(l); y = Math.sin(l); z = Math.sin(a) * Math.cos(l);
+                y2 = y * cx - z * sx; z2 = y * sx + z * cx; x2 = x * cz - y2 * sz; y2 = x * sz + y2 * cz;
+                x = x2; y = y2; z = z2;
+            } else {
+                z = rand() * 2 - 1; a = rand() * Math.PI * 2; r = Math.sqrt(1 - z * z);
+                x = r * Math.cos(a); y = r * Math.sin(a);
+            }
+            r = rand();
+            groups[(r < 0.6 ? 0 : r < 0.9 ? 1 : 2) + (rand() < 0.25 ? 3 : 0)].push(x, y, z);
+        }
+        return groups;
+    }());
+    var STAR_STYLE = [["rgba(190,205,230,0.45)", 1], ["rgba(215,225,245,0.75)", 1.4], ["rgba(255,255,255,0.95)", 2],
+        ["rgba(255,205,160,0.5)", 1], ["rgba(255,215,175,0.8)", 1.4], ["rgba(170,200,255,1)", 2]];
+    // Dust, near, which does move: the only thing that says you are going anywhere.
+    var DUST = (function () {
+        var n = REDUCED ? 40 : 110, d = [], i;
+        for (i = 0; i < n; i++) d.push((Math.random() - 0.5) * 140, (Math.random() - 0.5) * 140, (Math.random() - 0.5) * 440);
+        return d;
+    }());
+
+    // ---- drawing -----------------------------------------------------------
+    var W = 960, H = 540, F = 576, DPR = 1, NEAR = 1;
+    var cy_ = 1, sy_ = 0, cp_ = 1, sp_ = 0, cam = [0, 0, 0], ping = 0;
+    function resize() {
+        DPR = Math.min(2, window.devicePixelRatio || 1);
+        var w = Math.max(160, Math.round(stage.clientWidth * DPR)), h = Math.max(120, Math.round(stage.clientHeight * DPR));
+        if (w !== canvas.width || h !== canvas.height) { canvas.width = w; canvas.height = h; }
+        W = w; H = h; F = Math.max(W, H * 1.2) * 0.6;
+    }
+    function toCam(x, y, z) {
+        var cx = x * cy_ - z * sy_, cz = x * sy_ + z * cy_;
+        cam[0] = cx; cam[1] = y * cp_ - cz * sp_; cam[2] = y * sp_ + cz * cp_;
+    }
+    var SX = new Float32Array(2048), SY = new Float32Array(2048), SZ = new Float32Array(2048);
+    function strokeEdges(p) {
+        var e = p.e, i, a, b, xa, ya, za, xb, yb, zb, k;
+        ctx.beginPath();
+        for (i = 0; i < e.length; i++) {
+            a = e[i][0]; b = e[i][1]; za = SZ[a]; zb = SZ[b];
+            if (za < NEAR && zb < NEAR) continue;
+            xa = SX[a]; ya = SY[a]; xb = SX[b]; yb = SY[b];
+            if (za < NEAR) { k = (NEAR - za) / (zb - za); xa += (xb - xa) * k; ya += (yb - ya) * k; za = NEAR; }
+            else if (zb < NEAR) { k = (NEAR - zb) / (za - zb); xb += (xa - xb) * k; yb += (ya - yb) * k; zb = NEAR; }
+            ctx.moveTo(W / 2 + F * xa / za, H / 2 - F * ya / za);
+            ctx.lineTo(W / 2 + F * xb / zb, H / 2 - F * yb / zb);
+        }
+    }
+    function drawBody(w, now, thin) {
+        var b = w.body, dz = w.t - t, a = b.rate * now * (REDUCED ? 0.3 : 1), ca = Math.cos(a), sa = Math.sin(a);
+        var ct = Math.cos(b.tilt), st = Math.sin(b.tilt), dist = Math.sqrt(w.ox * w.ox + w.oy * w.oy + dz * dz);
+        var alpha = Math.max(0.12, Math.min(1, 1 - (dist - 260) / (RANGE - 260)));
+        if (b.pulse) alpha *= (now % b.pulse) < 0.18 ? 1 : 0.45;
+        var pi, p, i, v, x, y, z, x2;
+        for (pi = 0; pi < b.parts.length; pi++) {
+            p = b.parts[pi];
+            for (i = 0; i < p.v.length; i++) {
+                v = p.v[i]; x = v[0]; y = v[1]; z = v[2];
+                if (!p.still) {
+                    if (b.axis === "y") { x2 = x * ca + z * sa; z = -x * sa + z * ca; x = x2; }
+                    else { x2 = x * ca - y * sa; y = x * sa + y * ca; x = x2; }
+                    x2 = x * ct - y * st; y = x * st + y * ct; x = x2;
+                }
+                toCam(x + w.ox, y + w.oy, z + dz);
+                SX[i] = cam[0]; SY[i] = cam[1]; SZ[i] = cam[2];
+            }
+            strokeEdges(p);
+            ctx.strokeStyle = p.color;
+            ctx.globalAlpha = alpha * 0.22; ctx.lineWidth = thin * 3.2; ctx.stroke();
+            ctx.globalAlpha = alpha; ctx.lineWidth = thin; ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+        return dist;
+    }
+    function text(s, x, y, align, color, size) {
+        ctx.font = size + "px " + MONO; ctx.textAlign = align || "left"; ctx.textBaseline = "middle";
+        ctx.fillStyle = color; ctx.fillText(s, x, y);
+    }
+    function drawTarget(w, dist, fs, thin) {
+        var dz = w.t - t, sx, sy, r, on, k, a, m = fs * 2.2;
+        toCam(w.ox, w.oy, dz);
+        on = cam[2] > NEAR;
+        if (on) { sx = W / 2 + F * cam[0] / cam[2]; sy = H / 2 - F * cam[1] / cam[2]; on = sx > m && sx < W - m && sy > m && sy < H - m; }
+        var when = dz > 0 ? "closest approach in " + Math.ceil(dz) + " d" : "passed " + Math.floor(-dz) + " d ago";
+        var col = w.scanned ? "rgba(125,255,168,0.9)" : "rgba(255,176,0,0.9)";
+        ctx.strokeStyle = col; ctx.lineWidth = thin;
+        if (on) {
+            r = Math.max(fs * 1.4, Math.min(Math.min(W, H) * 0.42, F * w.body.r / Math.max(dist, 1) * 1.15));
+            k = r * 0.35;
+            ctx.beginPath();
+            [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (c) {
+                ctx.moveTo(sx + c[0] * r, sy + c[1] * (r - k)); ctx.lineTo(sx + c[0] * r, sy + c[1] * r); ctx.lineTo(sx + c[0] * (r - k), sy + c[1] * r);
+            });
+            ctx.stroke();
+            if (ping > 0) { ctx.globalAlpha = ping; ctx.beginPath(); ctx.arc(sx, sy, r * (2 - ping), 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1; }
+            var ly = sy + r + fs * 1.1 < H - fs * 2.6 ? sy + r + fs * 1.1 : sy - r - fs * 2.2;
+            text(w.name.toUpperCase() + (w.scanned ? "  LOGGED" : ""), sx, ly, "center", col, fs);
+            text(when, sx, ly + fs * 1.3, "center", col, fs * 0.85);
+        } else {
+            // off the screen: a chevron on the edge, the way to turn
+            a = Math.abs(cam[0]) + Math.abs(cam[1]) < 1e-6 ? 0 : Math.atan2(-cam[1], cam[0]);
+            sx = W / 2 + Math.cos(a) * (W / 2 - m); sy = H / 2 + Math.sin(a) * (H / 2 - m);
+            ctx.save(); ctx.translate(sx, sy); ctx.rotate(a);
+            ctx.beginPath(); ctx.moveTo(-fs * 0.7, -fs * 0.7); ctx.lineTo(fs * 0.3, 0); ctx.lineTo(-fs * 0.7, fs * 0.7); ctx.stroke();
+            ctx.restore();
+            var left = Math.cos(a) < -0.3, right = Math.cos(a) > 0.3;
+            text(w.name.toUpperCase(), sx - Math.cos(a) * fs * 1.6, sy - Math.sin(a) * fs * 1.6, left ? "left" : right ? "right" : "center", col, fs * 0.85);
+        }
+    }
+    function draw(now) {
+        var thin = Math.max(1, DPR * 0.9), fs = Math.max(11 * DPR, 14 * W / 960), g, i, s, n, x, y, z, k, sz;
+        cy_ = Math.cos(yaw); sy_ = Math.sin(yaw); cp_ = Math.cos(pitch); sp_ = Math.sin(pitch);
+        ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+
+        // the stars
+        for (g = 0; g < STARS.length; g++) {
+            s = STARS[g]; ctx.fillStyle = STAR_STYLE[g][0]; sz = Math.max(1, STAR_STYLE[g][1] * DPR);
+            for (i = 0; i < s.length; i += 3) {
+                toCam(s[i], s[i + 1], s[i + 2]);
+                if (cam[2] < 0.05) continue;
+                x = W / 2 + F * cam[0] / cam[2]; y = H / 2 - F * cam[1] / cam[2];
+                if (x < 0 || x > W || y < 0 || y > H) continue;
+                ctx.fillRect(x - sz / 2, y - sz / 2, sz, sz);
+            }
+        }
+        // home, dead astern, smaller every year
+        toCam(0, 0, -1);
+        if (cam[2] > 0.05) {
+            x = W / 2 + F * cam[0] / cam[2]; y = H / 2 - F * cam[1] / cam[2];
+            k = Math.max(1.3, 5.5 - t / 1500) * DPR;
+            ctx.fillStyle = "#ffe9a8"; ctx.beginPath(); ctx.arc(x, y, k, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "rgba(255,233,168,0.5)"; ctx.lineWidth = thin;
+            ctx.beginPath(); ctx.moveTo(x - k * 3.2, y); ctx.lineTo(x + k * 3.2, y); ctx.moveTo(x, y - k * 3.2); ctx.lineTo(x, y + k * 3.2); ctx.stroke();
+            text("home", x, y + k * 3.2 + fs, "center", "rgba(255,233,168,0.9)", fs * 0.9);
+            text("a letter takes " + span(t / 10), x, y + k * 3.2 + fs * 2.2, "center", "rgba(255,233,168,0.6)", fs * 0.8);
+        }
+        // the dust
+        var speed = asleep ? SLEEP : DRIFT, streak = REDUCED ? 0 : Math.min(60, speed * 0.05);
+        ctx.strokeStyle = "rgba(150,190,255,0.5)"; ctx.fillStyle = "rgba(150,190,255,0.5)"; ctx.lineWidth = thin;
+        ctx.beginPath();
+        for (i = 0; i < DUST.length; i += 3) {
+            toCam(DUST[i], DUST[i + 1], DUST[i + 2]);
+            if (cam[2] < NEAR) continue;
+            x = W / 2 + F * cam[0] / cam[2]; y = H / 2 - F * cam[1] / cam[2];
+            if (streak < 1) { ctx.rect(x, y, thin, thin); continue; }
+            toCam(DUST[i], DUST[i + 1], DUST[i + 2] + streak);
+            if (cam[2] < NEAR) continue;
+            ctx.moveTo(x, y); ctx.lineTo(W / 2 + F * cam[0] / cam[2], H / 2 - F * cam[1] / cam[2]);
+        }
+        if (streak < 1) ctx.fill(); else ctx.stroke();
+
+        // whatever is near
+        var target = null, td = 0, w, d;
+        for (i = cur; i < cur + 3; i++) {
+            w = waypoint(i);
+            if (Math.abs(w.t - t) > RANGE) continue;
+            d = drawBody(w, now, thin);
+            if (!target || d < td) { target = w; td = d; }
+        }
+        if (target && !asleep) drawTarget(target, td, fs, thin);
+
+        // the hud
+        var amber = "rgba(255,176,0,0.85)", pad = fs * 1.1, deg = ((yaw * 180 / Math.PI) % 360 + 360) % 360, pd = Math.round(pitch * 180 / Math.PI);
+        text("MET " + met(t), pad, pad, "left", amber, fs);
+        text("OUT " + lightYears(t) + " ly", pad, pad + fs * 1.4, "left", amber, fs);
+        text(asleep ? "ASLEEP" : "AWAKE", W - pad, pad, "right", asleep ? "rgba(150,190,255,0.9)" : amber, fs);
+        text("LOGGED " + Math.min(charted, CHARTED + 1) + "/" + (CHARTED + 1), W - pad, pad + fs * 1.4, "right", amber, fs);
+        text("HDG " + ("00" + Math.round(deg) % 360).slice(-3) + " " + (pd < 0 ? "-" : "+") + ("0" + Math.abs(pd)).slice(-2), pad, H - pad, "left", "rgba(255,176,0,0.55)", fs * 0.85);
+        text("VOID " + seed, W - pad, H - pad, "right", "rgba(255,176,0,0.55)", fs * 0.85);
+        if (asleep) text("asleep. the probe will wake you.", W / 2, H - pad * 2.4, "center", "rgba(150,190,255,0.9)", fs);
+        else {      // the boresight
+            ctx.strokeStyle = "rgba(255,176,0,0.35)"; ctx.lineWidth = thin; k = fs * 0.6;
+            ctx.beginPath(); ctx.moveTo(W / 2 - k * 2, H / 2); ctx.lineTo(W / 2 - k, H / 2); ctx.moveTo(W / 2 + k, H / 2); ctx.lineTo(W / 2 + k * 2, H / 2);
+            ctx.moveTo(W / 2, H / 2 - k * 2); ctx.lineTo(W / 2, H / 2 - k); ctx.moveTo(W / 2, H / 2 + k); ctx.lineTo(W / 2, H / 2 + k * 2); ctx.stroke();
+        }
+    }
+
+    // ---- the loop ----------------------------------------------------------
+    function update(dt) {
+        var w = ahead(), stop = w.t - WAKE, speed = asleep ? SLEEP : DRIFT, i, dz;
+        if (asleep && t + speed * dt >= stop) {
+            t = Math.max(t, stop);
+            setSleep(false, "something is ahead.");
+        } else t += speed * dt;
+        while (waypoint(cur).t + RANGE < t) cur++;
+        for (i = cur; i < cur + 3; i++) {
+            w = waypoint(i); dz = w.t - t;
+            if (!w.seen && dz <= WAKE) { w.seen = true; log(w.near); }
+            if (!w.passed && dz <= 0) { w.passed = true; log(w.pass); save(); }
+        }
+        // the dust goes by
+        for (i = 2; i < DUST.length; i += 3) {
+            DUST[i] -= speed * dt;
+            if (DUST[i] < -220) { DUST[i] += 440; DUST[i - 2] = (Math.random() - 0.5) * 140; DUST[i - 1] = (Math.random() - 0.5) * 140; }
+        }
+        // a thought, now and then, when awake and nothing is close
+        if (!asleep) {
+            museIn -= dt;
+            if (museIn <= 0) {
+                museIn = 22 + Math.random() * 16;
+                if (ahead().t - t > WAKE && t > 30) { log(MUSE[muse % MUSE.length], "muse"); muse++; }
+            }
+        }
+        // the head turning, when asked to
+        if (aimYaw !== null && aimWait > 0) aimWait -= dt;
+        else if (aimYaw !== null) {
+            var da = Math.atan2(Math.sin(aimYaw - yaw), Math.cos(aimYaw - yaw)), k = REDUCED ? 1 : Math.min(1, dt * 2.2);
+            yaw += da * k; pitch += (aimPitch - pitch) * k;
+            if (Math.abs(da) < 0.004) { yaw = aimYaw; aimYaw = null; }
+        }
+        if (ping > 0) ping = Math.max(0, ping - dt * 1.4);
+        if (statusOut) statusOut.textContent = met(t) + " · " + lightYears(t) + " ly out" + (asleep ? " · asleep" : "");
+    }
+    var last = 0, running = false, sinceSave = 0;
+    function frame(now) {
+        if (!running) return;
+        var dt = Math.min(0.1, (now - last) / 1000 || 0);
+        last = now;
+        resize(); update(dt); draw(now / 1000);
+        sinceSave += dt; if (sinceSave > 5) { sinceSave = 0; save(); }
+        requestAnimationFrame(frame);
+    }
+    function run(on) {
+        if (on && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+        else if (!on) { running = false; save(); }
+    }
+
+    // ---- hands -------------------------------------------------------------
+    var drag = null;
+    canvas.addEventListener("pointerdown", function (e) {
+        drag = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, at: performance.now(), moved: false };
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* a mouse will do without */ }
+    });
+    canvas.addEventListener("pointermove", function (e) {
+        if (!drag) return;
+        var dx = e.clientX - drag.x, dy = e.clientY - drag.y, k = 1.7 / Math.max(240, stage.clientWidth);
+        if (Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0) > 6) drag.moved = true;
+        if (drag.moved) {
+            aimYaw = null; aimWait = 0;
+            yaw -= dx * k; pitch = Math.max(-1.3, Math.min(1.3, pitch + dy * k));
+        }
+        drag.x = e.clientX; drag.y = e.clientY;
+    });
+    function drop() {
+        if (drag && !drag.moved && performance.now() - drag.at < 500) scan();
+        drag = null;
+    }
+    canvas.addEventListener("pointerup", drop);
+    canvas.addEventListener("pointercancel", function () { drag = null; });
+    document.addEventListener("keydown", function (e) {
+        var el = e.target, tag = el && el.tagName;
+        if (e.metaKey || e.ctrlKey || e.altKey || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (el && el.isContentEditable)) return;
+        var k = (e.key || "").toLowerCase();
+        if (k === "s") setSleep(!asleep);
+        else if (k === "x") scan();
+        else if (k === "h") lookHome();
+        else if (document.activeElement === canvas && k.indexOf("arrow") === 0) {
+            aimYaw = null;
+            if (k === "arrowleft") yaw -= 0.12; else if (k === "arrowright") yaw += 0.12;
+            else if (k === "arrowup") pitch = Math.min(1.3, pitch + 0.1); else pitch = Math.max(-1.3, pitch - 0.1);
+            e.preventDefault();
+        }
+    });
+    if (sleepButton) sleepButton.addEventListener("click", function () { setSleep(!asleep); });
+    if (scanButton) scanButton.addEventListener("click", scan);
+    if (homeButton) homeButton.addEventListener("click", lookHome);
+    if (newButton) newButton.addEventListener("click", function () {
+        if (asleep) { asleep = false; if (sleepButton) { sleepButton.setAttribute("aria-pressed", "false"); sleepButton.textContent = "sleep"; } }
+        launch();
+    });
+    document.addEventListener("visibilitychange", function () { run(!document.hidden); });
+    window.addEventListener("pagehide", save);
+
+    if (!resume()) launch();
+    resize();
+    run(true);
+
+    // For poking at in the console, and for taking the pictures.
+    window.Probe = {
+        seed: seed, waypoint: waypoint, met: met,
+        state: function () { return { t: t, asleep: asleep, yaw: yaw, pitch: pitch, charted: charted }; },
+        go: function (days) { t = Math.max(0, days); settle(); },
+        look: function (y, p) { aimYaw = null; yaw = y; pitch = p || 0; },
+        sleep: setSleep, scan: scan
+    };
+}());

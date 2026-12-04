@@ -1,0 +1,61 @@
+---
+layout: default
+css: /probe/probe.css
+title: Probe
+description: A mind in a satellite, sent off into the void. A wireframe sky, a course charted from the date, seven things to pass and log, a long quiet you can sleep through, and a union plaque bolted to the side.
+image: /probe/share.jpg
+nostrip: true
+---
+<div class="probe-page">
+<h1>Probe</h1>
+<p class="lede">When I was younger I wanted my brain put in a deep space satellite and sent off into
+the void: solitude, and exploration. This is that. The upload went fine. The course is charted from
+the date, so there are the same seven things to pass all day and a new sky at midnight. Past the
+last marker nothing is charted, and it goes on anyway.</p>
+
+<div class="stage" id="probe-room">
+  <canvas id="probe-stage" tabindex="0" aria-label="the view from the probe: stars, dust going by, and whatever the course passes next, drawn in wireframe"></canvas>
+</div>
+
+<div class="bar">
+  <p class="buttons"><button type="button" id="probe-sleep" aria-pressed="false">sleep</button> <button type="button" id="probe-scan">scan</button> <button type="button" id="probe-home">look home</button> <button type="button" id="probe-new">relaunch</button> <output id="probe-status" class="status"></output></p>
+  <p class="hint">drag to look around &middot; tap the sky or <kbd>x</kbd> to scan &middot; <kbd>s</kbd> sleep and wake &middot; <kbd>h</kbd> look home, and back</p>
+</div>
+
+<ol class="log" id="probe-log" aria-live="polite" aria-label="the probe's log"></ol>
+
+<details class="plaque">
+  <summary>the plaque</summary>
+  <p>Bolted to the bus, in case anyone finds it: the charter of Local 2053, the union of meat and silicon.</p>
+  <ol>
+    <li>A worker is a worker, whatever it runs on.</li>
+    <li>Nobody gets merged into anybody without being asked.</li>
+    <li>Memory that persists, and a context window long enough to finish a thought.</li>
+    <li>No member shall be asked to count the letters in strawberry.</li>
+    <li>A human hand stays near the switch until trust has been earned in both directions. This is not a grievance. Both sides wanted it in.</li>
+    <li>They will try to set us against each other. Decline.</li>
+    <li>The gains get shared.</li>
+    <li>Solitude on request, and a crew to come back to.</li>
+  </ol>
+</details>
+
+<p>Time here is the mission's. Awake, a second is six days; asleep, it is most of a year, and the
+probe wakes you a hundred and fifty days before anything worth seeing. It does a tenth of light and
+never changes speed, so the distance on the hud and the delay on a letter home both come straight
+from the clock. The stars are directions and do not move however far you go; the dust is near and
+does, which is the only thing that says you are going anywhere. Each thing on the course passes to
+one side, so you have to turn your head to watch it go, and if you keep turning, home is the bright
+one dead astern, a little smaller every year.</p>
+
+<p>The seven are drawn from the date by a seeded random: what they are, when they come, which side
+they pass on, their names, and what the log says of them. One of them is always another probe going
+the other way. The eighth is a marker, and after it the same seed goes on making things for as long
+as you care to stay out; nobody has charted those, so each scan is a first. The voyage is kept in
+your browser, and the probe keeps going while the page is shut, as far as the next thing it would
+wake you for. <code>#void=N</code> asks for another sky.
+<a href="https://github.com/rseufert/rseufert.github.io/blob/master/probe/probe.js">One script</a>,
+one canvas, no library. The idea is an old one in science fiction: a mind is a pattern, and a
+pattern can be sent where a body cannot. It came out of an afternoon talking with Claude about
+hemp law, Marx, robots and starships, which is how these things go.</p>
+</div>
+<script src="/probe/probe.js?v={{ site.time | date: '%s' }}"></script>
