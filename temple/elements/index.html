@@ -1,0 +1,127 @@
+---
+layout: default
+css: /temple/temple.css
+title: The elements
+description: "The periodic table drawn in the temple: all hundred and eighteen, coloured by family, block, state, year or planet, melted with a slider and emptied back to 1869; and each atom two ways, Bohr's rings and the probability cloud, with the radial density under it."
+image: /temple/share.jpg
+nostrip: true
+---
+<div class="temple-page read elements">
+{% include temple-nav.html active="elements" %}
+<p class="crumbs"><a href="/temple/">&larr; the temple</a> <span>Mendeleev, 1869 &middot; Bohr, 1913 &middot; Schrödinger, 1926</span></p>
+<h1>The elements</h1>
+<p class="lede">The four that the wheel and the Watchtowers are built on turned out to be made of a hundred and
+eighteen. Here they are in the eighteen columns, the lanthanides and actinides set below, each with its number,
+its symbol, its name and its weight, and coloured by its family. Tap one, or walk the table with the arrow keys,
+and the page says what it is: where it sits, how its electrons are arranged, where it melts and boils, who found
+it and when, and what its name means. Under the table the atom is drawn two ways, the rings Bohr gave it and the
+cloud that replaced them. The seven metals the planets ruled are marked with the planets' signs, and the rooms
+they lead to are linked from them.</p>
+
+<p class="views" id="el-colors" aria-label="colour the table"></p>
+<p class="legend" id="el-legend"></p>
+<p class="hint" id="el-sky"></p>
+<div class="el-frame">
+  <div class="stage el-table" id="el-room">
+    <canvas id="el-table" aria-label="the periodic table of the elements; use the arrow keys to walk it"></canvas>
+  </div>
+</div>
+<div class="sliders">
+  <label id="el-temp-row">temperature <input type="range" id="el-temp" min="0" max="6000" step="1" value="298" aria-describedby="el-temp-out"> <output id="el-temp-out"></output></label>
+  <label>year <input type="range" id="el-year" min="1600" max="2016" step="1" value="2016" aria-describedby="el-year-out"> <output id="el-year-out"></output></label>
+</div>
+<p class="hint" id="el-hour"></p>
+<p class="cell" id="el-cell" aria-live="polite">loading the table.</p>
+
+<h2>The atom, two ways</h2>
+<p class="views" id="el-views"><button type="button" data-view="shells">the standard view: shells</button> <button type="button" data-view="cloud">the probabilistic view: the cloud</button></p>
+<p class="views" id="el-orbitals" hidden></p>
+<p class="views" id="el-m" hidden></p>
+<div class="stage el-atom">
+  <canvas id="el-atom" aria-label="the chosen atom, drawn as rings of electrons round a nucleus or as a cloud of the places an electron may be found"></canvas>
+</div>
+<div class="el-radial"><canvas id="el-radial" aria-label="the radial probability density of the chosen orbital, with the Bohr radii marked"></canvas></div>
+<p class="cell" id="el-atom-cap"></p>
+
+<h2>The four against the hundred and eighteen</h2>
+<p>Fire, air, water and earth, as <a href="/temple/zodiac/">the wheel</a> gives them to the signs and
+<a href="/temple/table/">the Great Table</a> to its tablets, were what everything was made of for two thousand years.
+Tap one and the table lights what it turned out to be.</p>
+<ul class="four" id="el-four">
+  <li><button type="button" data-els="O C H">fire</button> is not a stuff at all but a reaction: what burns joins with oxygen, which Lavoisier showed in 1777, and the flame is hot gas giving off light. Carbon and hydrogen are what usually burns.</li>
+  <li><button type="button" data-els="N O Ar C Ne He Kr Xe H">air</button> is a mixture: nitrogen 78 parts in a hundred, oxygen 21, argon not quite one, carbon dioxide four parts in ten thousand, and traces of the other noble gases.</li>
+  <li><button type="button" data-els="H O">water</button> is a compound, two hydrogens to an oxygen. Cavendish made it by burning hydrogen in 1781, and Lavoisier took it apart in 1783 and said what it was.</li>
+  <li><button type="button" data-els="O Si Al Fe Ca Na Mg K">earth</button>, the crust of it, is by weight nearly half oxygen, more than a quarter silicon, then aluminium, iron, calcium, sodium, magnesium and potassium: the eight make up ninety-eight parts in a hundred.</li>
+</ul>
+<p>The alchemists had a second set, Paracelsus's three principles: sulphur, the soul; mercury, the spirit; and salt, the
+body, which they wrote <span class="sign">🜔</span>, a circle with a bar across. Two of the three are on the table with
+their old signs. Salt is not: it is sodium and chlorine.</p>
+
+<h2>How it is made</h2>
+<p>The layout is the standard one of eighteen groups, with the fourteen-wide f block taken out of periods six and
+seven and set below, as nearly every printed table does to keep it from being three feet wide. The families are the
+usual ten; where the books disagree, polonium is a metalloid here and the superheavy elements past copernicium are
+coloured for the families their columns predict, which no one has been able to test, since the longest-lived atom of
+oganesson lasts under a millisecond. The weights are IUPAC's standard atomic weights to five figures; a weight in
+brackets is the mass number of the longest-lived isotope, for an element with no stable one.</p>
+
+<p>The electron configurations are built by the Madelung rule, filling 1s, 2s, 2p, 3s, 3p, 4s, 3d and so on in order of
+<i>n</i> + <i>l</i>, and then corrected by hand for the twenty elements whose ground state is known to break it:
+chromium and copper, which take a 4s electron into the d shell to half-fill or fill it, the same in the row below
+for niobium, molybdenum, ruthenium, rhodium, palladium and silver, then lanthanum, cerium, gadolinium, platinum, gold,
+and in the actinides actinium, thorium, protactinium, uranium, neptunium, curium and lawrencium. Past element 103 the
+configurations are predictions and the page says so.</p>
+
+<p>The cloud. An electron in an atom has no path, only a probability of being found at each place, the square of its
+wavefunction. For hydrogen, with one electron, the wavefunction is known exactly: a radial part, a polynomial in the
+distance times a falling exponential, and an angular part, a spherical harmonic, which gives the lobes their shapes.
+Every other atom has more electrons than anyone can solve for exactly, so the page does what the textbooks do: it gives
+each electron hydrogen's orbitals with a smaller nuclear charge, the charge less what the other electrons screen,
+reckoned by the rules John Slater published in 1930. The dots are drawn by sampling: a distance chosen from the radial
+density by inverting its running total, a direction chosen at random and kept in proportion to the angular density, so
+that the dots are thick where the electron is likely and absent at the nodes. The whole atom overlays every filled
+subshell with each spread evenly round, which is exact for a filled subshell (the lobes of a full set add up to a
+sphere, Unsöld's theorem) and an average for a part-filled one.</p>
+
+<p>The radial plot under the cloud is how likely the electron is at each distance from the nucleus, whatever the
+direction. The dashed lines are where Bohr put the shell for the same screened charge, <i>n</i>²/<i>Z</i> Bohr radii. For
+hydrogen's 1s, and for every orbital with the most lobes its shell allows (2p, 3d, 4f), the peak of the cloud falls
+exactly on Bohr's ring: there the old picture is right about the distance and wrong only in giving it a track. For the
+others the cloud has inner bumps that reach in towards the nucleus, which is why a 4s electron is held more tightly
+than its ring suggests, and why the table fills in the order it does.</p>
+
+<h2>What the rest of the temple has to do with it</h2>
+<p>Seven metals were known in antiquity and each was given a planet: gold the Sun, silver the Moon, quicksilver Mercury,
+copper Venus, iron Mars, tin Jupiter, lead Saturn. Their cells carry the planets' signs, and each links to the planet's
+square in <a href="/temple/talisman/">the talisman press</a>, where Agrippa says the square should be engraved on that
+metal, and to the theorem of <a href="/temple/monas/#t12">the Monas</a> where Dee draws the planets' signs out of his
+figure. The hour's metal is lit with a dashed line, by the same planetary hours the nave keeps; coloured by planet, the
+seven take the element of the sign their planet stands in now, from <a href="/temple/zodiac/">the wheel</a>'s
+ephemeris, and the nine elements named for something in the sky are starred. <a href="/temple/daimon/">The daimon</a>
+names the metal of the lord of a nativity.</p>
+
+<p>Carbon links to <a href="/temple/ouroboros/">the ouroboros</a>. The Chinese name of each element is built to say what
+it is at room temperature: metals carry the metal radical, 金 or its simplified 钅, solid nonmetals the stone, 石, gases
+the air, 气, and the two liquids water, 溴 and 汞; metal is one of the five phases <a href="/temple/animals/">the animals</a>
+turn on. John Newlands, in 1865, listed the elements known to him by weight and noticed that every eighth was like the
+first, and compared it to the octave; his paper was laughed at by the Chemical Society, which asked whether he had tried
+arranging them alphabetically. Colour the table by Newlands' octaves and the early elements take his notes, each linked
+to <a href="/temple/neck/">the neck</a>. And every element, heated, gives out light at its own wavelengths, which is how
+helium was found in the Sun before anyone found it on Earth: the room drops those lines by whole octaves until they are slow enough to hear, and plays them as a chord. Hydrogen's four Balmer lines, forty octaves down, come
+out near A flat, C sharp, E flat and E.</p>
+
+<p class="colophon">The data is <a href="/temple/elements.json">a small JSON file</a> and names its sources: IUPAC's
+standard atomic weights, the melting and boiling points as PubChem's periodic table and the NIST WebBook give them, the
+emission lines from NIST's Atomic Spectra Database, and the dates and the discoverers from the usual histories, all
+facts, transcribed by hand. The room is on <a href="/temple/#lib-elements">the alchemists' shelf</a> of the
+library, beside what it replaced: <a href="/temple/#lib-emerald">the Emerald Tablet</a>,
+<a href="/temple/#lib-sendivogius">A New Light of Alchymie</a> with Paracelsus on the three principles, and
+<a href="/temple/#lib-silberer">Silberer</a>. The page is
+this site's own; one <a href="https://github.com/rseufert/rseufert.github.io/blob/master/temple/elements.js">script</a>.
+Its setting is kept in the address, so it can be sent: <a href="#el=Au&amp;view=cloud&amp;orbital=5d&amp;m=2&amp;color=family">gold's 5d</a>,
+<a href="#el=Ga&amp;view=shells&amp;color=family&amp;year=1869">the table Mendeleev had</a>,
+<a href="#el=Hg&amp;view=shells&amp;color=state&amp;t=234">mercury at its freezing point</a>.</p>
+</div>
+<script src="/js/hours.js?v={{ site.time | date: '%s' }}"></script>
+<script src="/js/zodiac.js?v={{ site.time | date: '%s' }}"></script>
+<script src="/temple/elements.js?v={{ site.time | date: '%s' }}"></script>

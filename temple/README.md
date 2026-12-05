@@ -11,6 +11,7 @@ temple is a block of the [city](../city/) and this is the inside of it.
 | `temple.png`, `share.jpg` | the home tile and the share image, captured from the canvas |
 | `texts/` | the library's Project Gutenberg texts, kept here whole (header, text, licence), one `.txt` a book, and `index.json`, the manifest |
 | `read/index.html`, `read.js` | the reading room: a text set as pages, with the place remembered |
+| `elements/index.html`, `elements.js`, `elements.json` | the elements: the periodic table, coloured by family, block, state at a temperature, year of discovery, the planets or Newlands' octaves, emptied back to any year; each atom drawn as Bohr's rings and as a probability cloud sampled from hydrogen-like orbitals with Slater's screened charges, with the radial density and the Bohr radii under it |
 | `table/index.html`, `table.js`, `table.json` | the Great Table of the Watchtowers, rebuilt cell by cell from Dee's book of the angels' names, walkable, with each cell naming whose it is |
 | `enochian/index.html`, `enochian.js` | the angelic alphabet: Dee's twenty-one letters redrawn from his hand, a keyboard for them, right to left |
 | `talisman/index.html`, `talisman.js` | the talisman press: Agrippa's seven planetary squares with the sigils of their intelligences and spirits traced, and a name traced by his Latin numeration |
@@ -204,6 +205,64 @@ Casaubon's English of 1659 and the Equinox's spelled-out angelic of 1912,
 taken from the Internet Archive's copy of Liber Chanokh with the ritual
 matter and the modern notes cut, and registered through `HAND` in
 `tools/shelf.py`. The Great Table is `table/`, below.
+
+## The elements
+
+`elements/` draws the hundred and eighteen in the eighteen columns with the
+f block set below, from `elements.json`: number, symbol, name, weight
+(IUPAC's standard atomic weights to five figures, a bracket for the mass
+number of the longest-lived isotope), family, melting and boiling points
+in kelvin (a tilde in the source for an estimate, `sub` for the two that
+sublime), the year and the discoverer, the name's origin, and the Chinese
+name with its radical. The file was transcribed by hand from the standard
+references and says so; a wrong figure goes to the sysadmin.
+
+The configuration of each element is built by the Madelung rule (fill in
+order of n + l, then of n) and corrected from a table of the twenty known
+exceptions (Cr, Cu, Nb, Mo, Ru, Rh, Pd, Ag, La, Ce, Gd, Pt, Au, Ac, Th, Pa,
+U, Np, Cm, Lr) as NIST gives the ground states; past 103 they are
+predictions. `config(n)` returns the subshell counts, `confText(n)` the
+noble-gas notation, `shells(n)` the counts by n for Bohr's rings.
+
+How the orbitals are sampled. Each electron gets hydrogen's orbital for its
+n and l with the nuclear charge screened by Slater's rules (`zeff`): the
+groups (1s)(2s2p)(3s3p)(3d)(4s4p)(4d)(4f)(5s5p)…, 0.35 for each other
+electron in the same group (0.30 in 1s), and for an s or p electron 0.85
+for each in shell n−1 and 1.00 below; for a d or f electron 1.00 for every
+electron in the groups to its left. The real n is kept, not Slater's n*,
+so the node count is right. The radial part, ρ^l e^(−ρ/2) L(n−l−1, 2l+1)(ρ)
+with ρ = 2Zr/n and L the generalised Laguerre polynomial by its
+recurrence, is squared and multiplied by r² on a grid of 700 points out to
+(2.6n² + 6)/Z Bohr radii, normalised, and its running total inverted to
+draw a distance (`radialTable`, `sampleR`). The direction is drawn
+uniformly on the sphere and kept with probability Y²/max(Y²), Y the real
+spherical harmonic for the chosen m (the max found by sampling at load),
+which is rejection sampling; the dots are thick where the orbital is and
+absent at its nodes. The whole atom overlays every occupied subshell with
+uniform directions, exact for a full subshell by Unsöld's theorem and an
+average for a part-filled one, the number of dots in proportion to the
+electrons. The view turns on a yaw and a pitch, z up, orthographic. The
+radial plot is the same P(r), summed over subshells for the whole atom,
+with each shell's Bohr radius n²/Z (the charge of its fullest subshell)
+dashed on the same axis.
+
+The tie-ins: the seven metals carry their planets' signs and link to the
+square in the talisman press (`#planet=` in its address) and to the Monas
+(theorems XII and XIII, II for the Sun and Moon); `Hours.now()` lights the
+hour's metal; "by planet" colours the seven by the element of the sign
+`Zodiac.sky()` puts their planet in and stars the nine elements named for
+something in the sky; Newlands' octaves of 1865 put his first five octaves
+on do to si and link each to the neck; a few strong visible lines from
+NIST's Atomic Spectra Database are dropped by whole octaves into hearing,
+played as sine tones and sent to the neck as a chord (`spectrum(sym)`).
+The year slider empties the table to what was known, with Mendeleev's
+eka-aluminium, eka-boron and eka-silicon marked from 1869 until they were
+found. The daimon names the lord's metal, the ouroboros links carbon
+(Kekulé's snake), the animals link the radicals, and rickbot answers
+"what is element 79" with a link to the cell. Everything is kept in the
+address: `#el=Au&view=cloud&orbital=5d&m=2&color=family`, with `t=` for
+the temperature, `year=` and `family=` when they are set.
+`window.Elements` is there for poking.
 
 ## The Great Table
 
