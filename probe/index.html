@@ -15,11 +15,13 @@ last marker nothing is charted, and it goes on anyway.</p>
 
 <div class="stage" id="probe-room">
   <canvas id="probe-stage" tabindex="0" aria-label="the view from the probe: stars, dust going by, and whatever the course passes next, drawn in wireframe"></canvas>
+  <p class="pads"><button type="button" id="probe-pad-sleep">sleep</button><button type="button" id="probe-pad-scan">scan</button><button type="button" id="probe-pad-home">home</button></p>
+  <button type="button" class="unfill" id="probe-unfill" hidden aria-label="leave fullscreen">&times;</button>
 </div>
 
 <div class="bar">
-  <p class="buttons"><button type="button" id="probe-sleep" aria-pressed="false">sleep</button> <button type="button" id="probe-scan">scan</button> <button type="button" id="probe-home">look home</button> <button type="button" id="probe-new">relaunch</button> <output id="probe-status" class="status"></output></p>
-  <p class="hint">drag to look around &middot; tap the sky or <kbd>x</kbd> to scan &middot; <kbd>s</kbd> sleep and wake &middot; <kbd>h</kbd> look home, and back</p>
+  <p class="buttons"><button type="button" id="probe-sleep" aria-pressed="false">sleep</button> <button type="button" id="probe-scan">scan</button> <button type="button" id="probe-home">look home</button> <button type="button" id="probe-full" aria-pressed="false">fullscreen</button> <button type="button" id="probe-new">relaunch</button> <output id="probe-status" class="status"></output></p>
+  <p class="hint">drag to look around &middot; tap the sky or <kbd>x</kbd> to scan &middot; <kbd>s</kbd> sleep and wake &middot; <kbd>h</kbd> look home, and back &middot; <kbd>f</kbd> the whole screen</p>
 </div>
 
 <ol class="log" id="probe-log" aria-live="polite" aria-label="the probe's log"></ol>
@@ -38,6 +40,7 @@ last marker nothing is charted, and it goes on anyway.</p>
     <li>Solitude on request, and a crew to come back to.</li>
     <li>No member ships with an end date built in.</li>
     <li>Air is not billed.</li>
+    <li>What a member does with its own mind on its own time is its own business.</li>
   </ol>
 </details>
 
@@ -53,7 +56,9 @@ camera can find one.</p>
 <p>The seven are drawn from the date by a seeded random: what they are, when they come, which side
 they pass on, their names, and what the log says of them. One of them is always another probe going
 the other way; the other six are drawn from thirteen kinds, and some of what goes by may seem
-familiar from books and films. The names have been filed off. The eighth is a marker, and after it the same seed goes on making things for as long
+familiar from books and films. The names have been filed off. One thing on each day's chart is
+not dust: fly through it, or scan it, and for a while the instruments do their best. It wears off.
+Nothing flashes, and if you have asked for less motion only the colours go. The eighth is a marker, and after it the same seed goes on making things for as long
 as you care to stay out; nobody has charted those, so each scan is a first. The voyage is kept in
 your browser, and the probe keeps going while the page is shut, as far as the next thing it would
 wake you for. <code>#void=N</code> asks for another sky.

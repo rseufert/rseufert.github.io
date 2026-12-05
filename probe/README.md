@@ -26,13 +26,15 @@ inside that window. The probe does a tenth of light, so the hud's distance is
 `waypoint(i)` makes the i-th thing from `mulberry32` seeded by the date and
 `i`, and keeps it: the first comes 380 to 500 days out, each of the rest
 three to seven years after the one before. The first seven are the day's
-chart: another probe going the other way, which is never first, and six of
-thirteen other kinds in a seeded order. The plain ones are a planet, a
+chart: another probe going the other way, which is never first, one of
+four strange kinds (see The trip), and five of fourteen plain kinds, in a
+seeded order. The plain ones are a planet, a
 ringed giant, a comet, an old relay, a shoal of rock and a buoy. The rest
 are borrowed, with the names filed off: a factory moon the machines kept, a
 door standing in nothing, a crewed ship with a ring and a bar, three suns
 with no agreement between them, a sail carrying one small cold box, a
-company hauler with its crew in the freezers, and a billboard. The eighth
+company hauler with its crew in the freezers, a billboard, and a soft one
+made of plastic and mold that will not hold a shape. The eighth
 thing is the marker, three hoops across the course to fly through;
 after that the same seed goes on for ever, and those
 are uncharted. Each has a side it passes on, roughly 40 to 100 units off the course
@@ -43,6 +45,25 @@ named from a list of ten, the crewed ships from six, and the companies from six.
 
 Between things, awake, the log gets a thought every 22 to 38 seconds, from a
 deck shuffled by the seed.
+
+## The trip
+
+Four kinds are not dust: a drift of spores and a rosette, which are on the
+course and work on passing through, and a sheet of small squares and the
+elves, which work on being scanned (the sheet after seven seconds of
+nothing). `dose()` sets how long; `trip` follows it from 0 to 1, coming on
+over a few seconds and going more slowly. While it is up the log speaks
+from another deck, every six to ten seconds, and says so when it comes
+down. On the canvas, in order: the frame is cleared only halfway, so
+everything leaves a trail; bodies wobble and are stroked a third time in a
+hue that turns; the stars take colours; a tunnel of hexagons grows out of
+the boresight; a Sierpinski gasket zooms into its own apex, drawn down to a
+fixed size on screen so that doubling it is the same picture and the loop
+has no seam; the view is copied to a second canvas and laid back over
+itself mirrored left to right and then top to bottom; six elves, three
+polygons each and two eyes, go round; and the readout gives up on numbers.
+Everything turns smoothly and nothing blinks. With reduced motion only the
+colours and the log change. `Probe.dose(seconds)` in the console starts one.
 
 ## Drawing
 
@@ -74,9 +95,19 @@ point is rotated into its frame, and divided by its depth. Back to front:
 ## Hands
 
 A drag turns the head; a tap, or X, scans, which logs the nearest thing
-within `SCAN` (320); S sleeps and wakes; H looks home and back; the arrow
+within `SCAN` (320); S sleeps and wakes; H looks home and back (it goes by
+where the head is headed, so during the launch's last look at home it keeps
+you looking, and the button reads "look ahead" whenever home is where you
+are facing or turning to); the arrow
 keys turn the head when the canvas has focus. The buttons do the same on a
 phone, where the window is 4:3.
+
+F, or the button, makes the stage the whole screen, the way the other toys
+do: the Fullscreen API where there is one, and where there is not (iPhones)
+the stage pinned over the page with a button to let it go. The buttons and
+the log are left behind under it, so the stage has three pads of its own
+(sleep, scan, home), and the canvas writes the log's last three lines
+itself, above the pads, each fading a while after it was said.
 
 ## Keeping
 
