@@ -235,6 +235,7 @@
         return "<li><b>" + esc(p.glyph === "ASC" ? "ASC" : p.glyph) + " " + esc(cap(p.name)) + "</b> at " + esc(Z.fmt(p.lon)) + (p.key === "Syzygy" ? ", on " + esc(when(fig.syz.when, inputs.zone)) : "")
             + ": " + d.join(", ") + "; the place's almuten is " + esc(the(p.almuten)) + ", and its letter " + HEB[fig.letters.good[fig.places.indexOf(p)]][1] + ".</li>";
     }
+    var METAL = { Saturn: ["Pb", "lead"], Jupiter: ["Sn", "tin"], Mars: ["Fe", "iron"], Sun: ["Au", "gold"], Venus: ["Cu", "copper"], Mercury: ["Hg", "quicksilver"], Moon: ["Ag", "silver"] };
     var inputs = null;
     function reading() {
         if (!readOut) return;
@@ -247,7 +248,7 @@
             + (f.tied.length ? ", tied with " + f.tied.map(the).join(" and ") + ", which the old rule breaks by the planet's own condition in the chart; here the Chaldean order breaks it" : "")
             + ". This is what Porphyry called the lady of the nativity and Agrippa the daimon of the nativity: the planet whose spirit the chart is most in debt to. "
             + esc(cap(the(f.lord))) + " stands at " + esc(Z.fmt(L.lon)) + (L.retrograde ? ", retrograde" : "") + ", in the decan of " + cardLink(L.lon) + "; its own trump is " + trumpLink(f.lord) + ", its letter " + esc(Z.PLANETS[f.lord].letter)
-            + (noteLink(f.lord) ? ", its note " + noteLink(f.lord) : "") + ". Firmicus Maternus allowed another way, the planet whose house the Moon enters next: that is " + esc(the(f.next)) + ".</p>");
+            + (noteLink(f.lord) ? ", its note " + noteLink(f.lord) : "") + (METAL[f.lord] ? ", its metal <a href=\"/temple/elements/#el=" + METAL[f.lord][0] + "\">" + METAL[f.lord][1] + "</a>" : "") + ". Firmicus Maternus allowed another way, the planet whose house the Moon enters next: that is " + esc(the(f.next)) + ".</p>");
         var n = f.names;
         out.push("<h3>The name</h3><p>By Agrippa's rule the twenty-two letters are cast round the zodiac a degree each from the first of Aries, Aleph at the first degree, and the letters that fall on the five places, taken in their order, "
             + "make the name of the good genius, with El on the end: <b class=\"heb\" lang=\"he\">" + n.good.heb + "</b>, " + n.good.letters.join(" ") + ", which may be said <b>" + esc(n.good.rom) + "</b>. "

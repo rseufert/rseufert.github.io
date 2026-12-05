@@ -357,7 +357,24 @@
         });
         return "the neck is in the temple: a guitar's fretboard with every note on it, standard tuning or drop d or dadgad or your own, a capo, a scale lit over it and a chord over that with its shapes, a chord named from the notes you put down, a tuner that listens, a player for plain-text tabs, and case's tone scale making each note a sign and a trump. the sky this minute is a chord there: /temple/neck/.";
     }
+    // The elements: "what is element 79", "which element is Fe", "element gold", answered from the table's own data and sent to the cell.
+    var ELEMENTS = null;
+    function theElements(t) {
+        var m = /\b(?:element|atomic number|number)\s+(?:no\.?\s*|number\s+)?(\d{1,3})\b/.exec(t) || /\b(?:which|what) element is ([a-z]{1,13})\b/.exec(t) || /\belement (?:called |named )?([a-z]{3,13})\b/.exec(t) || /\bwhat is ([a-z]{1,2})\b on the periodic table/.exec(t);
+        var general = /\bperiodic table\b|\bthe elements\b(?! of)/.test(t);
+        if (!m && !general) return null;
+        if (!ELEMENTS) ELEMENTS = fetch("/temple/elements.json").then(function (r) { return r.json(); });
+        return ELEMENTS.then(function (d) {
+            var E = d.elements, e = null, k = m && m[1];
+            if (k) e = /^\d+$/.test(k) ? E[+k - 1] : E.filter(function (x) { return x.sym.toLowerCase() === k || x.name.toLowerCase() === k || (k === "quicksilver" && x.n === 80); })[0];
+            if (!e && !general && !(k && /^\d+$/.test(k))) return answer(t, 1);   // not about the table after all: the other rules get their turn
+            if (!e) return "the periodic table is in the temple: all " + E.length + " elements, coloured by family or melted with a slider, the atom drawn as rings and as a cloud. " + (k && /^\d+$/.test(k) ? "there is no element " + k + " yet; the last is 118, oganesson. " : "") + "/temple/elements/.";
+            var when = e.year ? "found in " + e.year + " by " + e.by : "known in antiquity";
+            return "element " + e.n + " is " + e.name.toLowerCase() + ", " + e.sym + ": " + (/^[aeiou]/.test(e.fam) ? "an " : "a ") + e.fam + ", weight " + e.w + ", " + when + "; the name is from " + e.from + ". its cell, and its atom drawn two ways: /temple/elements/#el=" + e.sym + ".";
+        }).catch(function () { return general ? "the table did not come. it is at /temple/elements/." : answer(t, 1); });
+    }
     var ANSWERS = [
+        [/\b(element|atomic number)\s+(no\.?\s*|number\s+)?\d{1,3}\b|\b(which|what) element is\b|\belement (called |named )?[a-z]{3,}\b|\bperiodic table\b|\bon the periodic table\b/, theElements],
         [/\b(draw|pull|cut|deal|pick)( me)? (a|one|three)? ?(tarot )?cards?\b|\btarot\b|\bcard of the day\b/, aCard],
         [/\bdaimon\b|\bdaemon\b(?! (process|thread))|\bgood genius\b|\bguardian (angel|spirit)\b|\balmuten\b|\blord of the (geniture|nativity)\b|\bholy guardian\b/, function () { return "the daimon is the keeper the old astrologers read off a birth chart: the five places the life hangs on, weighed for every planet's dignity, and the winner is the lord of the geniture, which porphyry called the lady of the nativity. agrippa then spells its name by casting the hebrew letters round the zodiac a degree each. the temple does the arithmetic from your hour and birthplace, and keeps nothing: /temple/daimon/."; }],
         [/\b(what|which|whose) sign\b|\bhoroscope\b|\bzodiac\b|\bascendant\b|\b(what|where)('s| is) (the )?(sun|moon|mercury|venus|mars|jupiter|saturn|uranus|neptune|rising)\b|\bretrograde\b|\bmoon phase\b|\bfull moon\b|\bnew moon\b/, theSky],
