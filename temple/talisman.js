@@ -31,6 +31,7 @@
     var ORDER = ["Saturn", "Jupiter", "Mars", "Sun", "Venus", "Mercury", "Moon"];
     var SIGN = { Saturn: "♄", Jupiter: "♃", Mars: "♂", Sun: "☉", Venus: "♀", Mercury: "☿", Moon: "☽" };
     var METAL = { Saturn: "lead", Jupiter: "tin", Mars: "iron", Sun: "gold", Venus: "copper", Mercury: "quicksilver", Moon: "silver" };
+    var SYMBOL = { Saturn: "Pb", Jupiter: "Sn", Mars: "Fe", Sun: "Au", Venus: "Cu", Mercury: "Hg", Moon: "Ag" };
     // The names, as Hebrew letter values, which is how the sigils were drawn:
     // the intelligence's number is a row's sum (or the square's side squared,
     // for Venus), the spirit's the whole square's. The Moon's intelligence of
@@ -128,13 +129,13 @@
     function caption(who) {
         if (!capOut) return;
         var sq = KAMEA[planet], n = sq.length, N = NAMES[planet], bits = [];
-        bits.push("the square of " + planet + ", " + n + " by " + n + ": every row, column and diagonal " + sum(sq[0]) + ", the whole " + sum([].concat.apply([], sq)) + "; the metal is " + METAL[planet] + ".");
+        bits.push("the square of " + planet + ", " + n + " by " + n + ": every row, column and diagonal " + sum(sq[0]) + ", the whole " + sum([].concat.apply([], sq)) + "; the metal is <a href=\"/temple/elements/#el=" + SYMBOL[planet] + "\">" + METAL[planet] + "</a>.");
         if (show.intelligence && N.intelligence) bits.push("Solid: " + N.intelligence[0] + ", " + N.intelligence[1] + ", the intelligence, " + sum(N.intelligence[2]) + ".");
         if (show.intelligence && !N.intelligence) bits.push("The Moon's intelligence of intelligences has a name of five words and is not traced here.");
         if (show.spirit && N.spirit) bits.push("Dashed: " + N.spirit[0] + ", " + N.spirit[1] + ", the spirit, " + sum(N.spirit[2]) + ".");
         if (show.name && who && latin(who).length) bits.push("In the other ink: " + who.replace(/[<>&]/g, "") + ", " + latin(who).join(" + ") + " = " + sum(latin(who)) + " by Agrippa's Latin numeration, each number read on the square with its last figure dropped until it fits.");
         if (BROKEN.indexOf(planet) >= 0) bits.push("This square's sums do not agree, which is the transcriber's fault and not Agrippa's; tell the sysadmin.");
-        capOut.textContent = bits.join(" ");
+        capOut.innerHTML = bits.join(" ");   // the name typed in has had < > & taken out
     }
 
     // ---- hands ---------------------------------------------------------------------
@@ -155,8 +156,11 @@
     if (nameIn) nameIn.addEventListener("input", draw);
     addEventListener("resize", resize);
     // The hour's planet first, if the hours are in; the Sun otherwise.
+    // A planet named in the address (#planet=Mars, as the elements link here) wins over the hour's.
+    function asked() { var m = /(?:^#|&)planet=([A-Za-z]+)/.exec(location.hash); var p = m && m[1].charAt(0).toUpperCase() + m[1].slice(1).toLowerCase(); return p && KAMEA[p] ? p : null; }
     var h = window.Hours && window.Hours.now();
-    planet = h ? h.planet : "Sun";
+    planet = asked() || (h ? h.planet : "Sun");
     resize(); choose(planet);
+    addEventListener("hashchange", function () { var p = asked(); if (p) choose(p); });
     window.Talisman = { KAMEA: KAMEA, NAMES: NAMES, latin: latin, cellOf: cellOf, choose: choose, draw: draw };
 })();
