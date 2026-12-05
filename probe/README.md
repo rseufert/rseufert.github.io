@@ -46,6 +46,25 @@ named from a list of ten, the crewed ships from six, and the companies from six.
 Between things, awake, the log gets a thought every 22 to 38 seconds, from a
 deck shuffled by the seed.
 
+## News from home
+
+The readout's `LOGGED` counts every scan, on the chart or past the marker,
+against eight, and after eight just counts. (It used to count only the
+chart's eight, so anything missed left it short for the day: the probe
+does not turn round.) At the eighth, `report()` sends the log home and
+notes the mission time. The report travels at the speed of light,
+the reply turns round at once and chases a probe still leaving at a tenth
+of it, so it lands when the clock reads 11/9 of what it read at sending:
+a wait of two ninths of the voyage so far, about eight years for a log
+completed at the marker. The readout counts it down (`REPLY IN`), and the
+probe wakes you for it as it does for a thing ahead. `receive()` then
+reads it into the log a line every 2.6 seconds: how long ago it left
+home, three items of news, a sign-off. `bulletin()` picks them from the
+seed: one of four kinds of world for the day (utopian, dystopian, silly,
+realistic), and three of that kind's nine items. Whether it was sent and
+heard is kept with the voyage, so a reply can arrive while the page is
+shut and be waiting. Once a voyage.
+
 ## The trip
 
 Four kinds are not dust: a drift of spores and a rosette, which are on the
