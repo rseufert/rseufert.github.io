@@ -119,7 +119,8 @@ Made in `makeAudio()` from oscillators and noise; there is no audio file.
   above 2.6 kHz; and sines at 55, 55.35, 82.5, 110.2 and 165 Hz, the first
   two beating once every three seconds. A 0.07 Hz swell moves the level.
   On a touch device, whose speaker carries little under 150 Hz, the band
-  and the upper tones are turned up and a pair at 220 Hz is added.
+  and the upper tones are turned up and a pair at 220 Hz is added. The
+  whole ship is then 15% quieter there than on a desktop.
 - The music: a playlist of six tracks, three and a half minutes each, in
   turn. Each is a few settings (the echo's length and darkness, how much
   the notes bend, how loud the ship is under it) and a function that

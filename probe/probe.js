@@ -673,6 +673,7 @@
         // A phone's speaker carries nothing much under 150 Hz, which is most of the ship: so there the
         // band higher up and the upper tones are turned up, or it would be music over silence.
         var SMALL = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+        var SHIP = SMALL ? 0.85 : 1;       // and, turned up like that, it is a little much there: so the whole ship comes down 15%
         var master = ac.createGain(); master.gain.value = 0;
         var comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
         master.connect(comp); comp.connect(ac.destination);
@@ -689,7 +690,7 @@
         function filter(type, f, q, to) { var b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.connect(to); return b; }
 
         // the ship
-        var hum = gain(0.8, master);
+        var hum = gain(0.8 * SHIP, master);
         var brown = ac.createBufferSource(); brown.buffer = noise(7, true); brown.loop = true;
         var low = filter("lowpass", 170, 0.7, hum); brown.connect(low);
         brown.connect(filter("bandpass", 330, 1.1, gain(SMALL ? 0.24 : 0.09, hum)));
@@ -907,7 +908,7 @@
                 if (asleep !== was.asleep) {
                     was.asleep = asleep;
                     low.frequency.setTargetAtTime(asleep ? 420 : 170, t, 0.9);
-                    hum.gain.setTargetAtTime(now.ship * (asleep ? 1.25 : 1), t, 0.9);
+                    hum.gain.setTargetAtTime(now.ship * SHIP * (asleep ? 1.25 : 1), t, 0.9);
                     bus.gain.setTargetAtTime(asleep ? 0.45 : 0.75, t, 0.9);
                     drums.gain.setTargetAtTime(asleep ? 0.4 : 0.7, t, 0.9);
                 }
