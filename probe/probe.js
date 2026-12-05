@@ -1580,6 +1580,16 @@
     if (trackButton) trackButton.addEventListener("click", nextTrack);
     if (padTrack) padTrack.addEventListener("click", nextTrack);
     soundLabel(); trackLabel(); clockLabel();
+    // A button whose label changes is as wide as its longest label, so that turning one
+    // moves nothing else: the type is monospaced, so the longest is the one with most letters.
+    function hold(button, labels) {
+        if (button) button.style.width = Math.max.apply(null, labels.map(function (l) { return l.length; })) + "ch";
+    }
+    hold(sleepButton, ["sleep", "wake"]);
+    hold(homeButton, ["look home", "look ahead"]);
+    hold(soundButton, ["sound: music", "sound: ship only", "sound: off"]);
+    hold(trackButton, TRACK_NAMES.map(function (n) { return "track: " + n; }));
+    hold(clockButton, CLOCK_NAME.map(function (n) { return "clock: " + n; }));
     if (fullButton) fullButton.addEventListener("click", fullscreen);
     if (unfillButton) unfillButton.addEventListener("click", fullscreen);
     document.addEventListener("fullscreenchange", fullLabel);

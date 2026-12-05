@@ -200,6 +200,17 @@ settings. N,
 the track button, or the pad that carries the track's name go to the next
 track, and the track is kept in `localStorage` under `probe-track`.
 
+## Buttons that stay put
+
+Five buttons change what they say (sleep and wake, look home and look
+ahead, the three sounds, the eight tracks, the four clocks). Each is given
+the width of its longest label, in `ch`, by `hold()` from the same lists
+the labels come from, so a new track widens its button without anyone
+remembering to. The line of readout after the buttons is on a line of its
+own and never wraps, and the five pads in full screen share the width
+equally whatever they say. So turning a button moves nothing else, at any
+width.
+
 ## The clock, four ways
 
 `clockText()` turns mission days into what the readout, the log's stamps
