@@ -19,6 +19,10 @@
 // through the wrong one, or scan it, and for a while the void is a tunnel of
 // hexagons, a gasket with no bottom, its own mirror image, and elves. It
 // wears off. Nothing flashes, and with reduced motion only the colours go.
+//
+// It has a sound, made here and not played from a file: the ship, which is
+// low noise and a few tones that beat against each other, and over it slow
+// notes in a key that comes from the seed. M, or the button, silences it.
 (function () {
     "use strict";
     var canvas = document.getElementById("probe-stage");
@@ -36,6 +40,8 @@
     var padSleep = document.getElementById("probe-pad-sleep");
     var padScan = document.getElementById("probe-pad-scan");
     var padHome = document.getElementById("probe-pad-home");
+    var soundButton = document.getElementById("probe-sound");
+    var padSound = document.getElementById("probe-pad-sound");
     var REDUCED = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     var MONO = 'Menlo, Consolas, "DejaVu Sans Mono", monospace';
 
@@ -641,6 +647,145 @@
         return true;
     }
 
+    // ---- the sound ---------------------------------------------------------
+    // Two things, both made of oscillators and noise. The ship: brown noise
+    // under a low filter, a band of it higher up for speakers too small to
+    // carry the rest, a breath of hiss, and five quiet tones, two of them a
+    // third of a hertz apart so the whole thing slowly breathes. And the
+    // music: every ten to sixteen seconds three long notes from a five or
+    // seven note scale, each a sine and a triangle a few cents apart, fading
+    // in over seconds and out over more, into a delay that feeds itself; now
+    // and then one high note on its own. The key and the scale come from the
+    // seed, so the day has a sound as well as a sky. Asleep, the filter opens
+    // and the ship is louder; in a trip the notes bend and the echoes pile up.
+    function makeAudio() {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        var ac = new AC();
+        if (window.Unmute) window.Unmute(ac);
+        var rand = mulberry32(seed ^ 0x50DA);
+        // A phone's speaker carries nothing much under 150 Hz, which is most of the ship: so there the
+        // band higher up and the upper tones are turned up, or it would be music over silence.
+        var SMALL = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+        var master = ac.createGain(); master.gain.value = 0;
+        var comp = ac.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
+        master.connect(comp); comp.connect(ac.destination);
+        function noise(seconds, brown) {
+            var n = Math.floor(ac.sampleRate * seconds), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0), last = 0, i, w, step;
+            for (i = 0; i < n; i++) {
+                w = Math.random() * 2 - 1;
+                if (brown) { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w;
+            }
+            if (brown) { step = (d[n - 1] - d[0]) / (n - 1); for (i = 0; i < n; i++) d[i] -= step * i; }     // so the loop has no seam
+            return buf;
+        }
+        function gain(v, to) { var g = ac.createGain(); g.gain.value = v; g.connect(to); return g; }
+        function filter(type, f, q, to) { var b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.connect(to); return b; }
+
+        // the ship
+        var hum = gain(0.8, master);
+        var brown = ac.createBufferSource(); brown.buffer = noise(7, true); brown.loop = true;
+        var low = filter("lowpass", 170, 0.7, hum); brown.connect(low);
+        brown.connect(filter("bandpass", 330, 1.1, gain(SMALL ? 0.24 : 0.09, hum)));
+        var white = ac.createBufferSource(); white.buffer = noise(3, false); white.loop = true;
+        white.connect(filter("highpass", 2600, 0.5, gain(0.006, hum)));
+        brown.start(); white.start();
+        [[55, 0.2], [55.35, 0.17], [82.5, 0.07], [110.2, 0.05], [165, 0.02], [220, 0], [220.7, 0]].forEach(function (t, i) {
+            var o = ac.createOscillator(); o.type = "sine"; o.frequency.value = t[0];
+            o.connect(gain(SMALL ? [0.1, 0.1, 0.07, 0.1, 0.07, 0.05, 0.04][i] : t[1], hum)); o.start();
+        });
+        var swell = ac.createOscillator(), swellBy = ac.createGain(); swell.frequency.value = 0.07; swellBy.gain.value = 0.07;
+        swell.connect(swellBy); swellBy.connect(hum.gain); swell.start();
+
+        // the music
+        var bus = gain(0.75, master), wet = gain(0.6, master);
+        var delay = ac.createDelay(2); delay.delayTime.value = 0.61;
+        var dark = filter("lowpass", 1700, 0.5, wet), back = gain(0.5, delay);
+        bus.connect(delay); delay.connect(dark); dark.connect(back);
+        var bend = ac.createOscillator(), bendBy = ac.createGain(); bend.frequency.value = 0.19; bendBy.gain.value = 4; bend.connect(bendBy); bend.start();
+        var ROOT = 110 * Math.pow(2, Math.floor(rand() * 7) / 12);
+        var SCALE = pick([[0, 2, 4, 7, 9], [0, 2, 5, 7, 9], [0, 3, 5, 7, 10], [0, 2, 4, 6, 7, 9, 11], [0, 2, 3, 5, 7, 9, 10]], rand);
+        function hz(deg, oct) { var n = SCALE.length; return ROOT * Math.pow(2, (SCALE[deg % n] + 12 * (oct + Math.floor(deg / n))) / 12); }
+        function note(f, at, len, vol, attack) {
+            var g = ac.createGain(), lp = filter("lowpass", Math.min(2400, f * 4), 0.4, bus), i, o;
+            g.gain.value = 0; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + attack);
+            g.gain.setValueAtTime(vol, at + len * 0.5); g.gain.linearRampToValueAtTime(0, at + len);
+            g.connect(lp);
+            for (i = 0; i < 2; i++) {
+                o = ac.createOscillator(); o.type = i ? "triangle" : "sine"; o.frequency.value = f; o.detune.value = i ? 5 : -4;
+                bendBy.connect(o.detune); o.connect(g); o.start(at); o.stop(at + len + 0.1);
+            }
+        }
+        var next = 0, on = false, was = { asleep: null, trip: -1 };
+        function chord(at) {
+            var base = Math.floor(rand() * SCALE.length), len = 14 + rand() * 7;
+            note(hz(base, 0), at, len, 0.11, len * 0.4);
+            note(hz(base + 2, rand() < 0.5 ? 0 : 1), at + 1 + rand() * 3, len, 0.08, len * 0.4);
+            note(hz(base + 4, 1), at + 2 + rand() * 4, len * 0.9, 0.06, len * 0.35);
+            if (rand() < 0.45) note(hz(Math.floor(rand() * SCALE.length), 3), at + 4 + rand() * 6, 3.5, 0.03, 0.03);
+            return 10 + rand() * 6;
+        }
+        return {
+            ac: ac, master: master, key: ROOT, scale: SCALE,
+            on: function () {
+                on = true;
+                try { var r = ac.resume(); if (r && r.catch) r.catch(function () { /* the next touch */ }); } catch (e) { /* the next touch */ }
+                master.gain.setTargetAtTime(0.6, ac.currentTime, 1.2);
+            },
+            off: function () { on = false; master.gain.setTargetAtTime(0, ac.currentTime, 0.25); },
+            // once a frame: the next notes when they are due, and the ship following what the probe is doing
+            tick: function (asleep, trip) {
+                var t = ac.currentTime;
+                if (!on || ac.state !== "running") return;
+                if (t >= next) next = t + chord(t + 0.1);
+                if (asleep !== was.asleep) {
+                    was.asleep = asleep;
+                    low.frequency.setTargetAtTime(asleep ? 420 : 170, t, 0.9);
+                    hum.gain.setTargetAtTime(asleep ? 1.0 : 0.8, t, 0.9);
+                    bus.gain.setTargetAtTime(asleep ? 0.45 : 0.75, t, 0.9);
+                }
+                if (Math.abs(trip - was.trip) > 0.03) {
+                    was.trip = trip;
+                    bendBy.gain.setTargetAtTime(4 + 55 * trip, t, 0.3);
+                    back.gain.setTargetAtTime(0.5 + 0.28 * trip, t, 0.3);
+                    bend.frequency.setTargetAtTime(0.19 + 0.5 * trip, t, 0.3);
+                }
+            },
+            // a scan: two quick high notes, and the delay does the rest
+            ping: function () {
+                if (!on) return;
+                var t = ac.currentTime;
+                note(hz(0, 3), t, 0.7, 0.07, 0.01); note(hz(2, 3), t + 0.11, 0.9, 0.05, 0.01);
+            },
+            // waking: three notes up
+            chime: function () {
+                if (!on) return;
+                var t = ac.currentTime;
+                note(hz(0, 2), t, 2.4, 0.06, 0.05); note(hz(2, 2), t + 0.35, 2.4, 0.05, 0.05); note(hz(4, 2), t + 0.7, 3, 0.05, 0.05);
+            }
+        };
+    }
+    // On unless it has been turned off, and the choice is kept. A browser will
+    // not let a page make a sound until it has been touched, so it starts with
+    // the first tap, key or button on the probe itself.
+    var audio = null, soundOn = true;
+    try { soundOn = localStorage.getItem("probe-sound") !== "off"; } catch (e) { /* on */ }
+    function soundLabel() {
+        if (soundButton) soundButton.setAttribute("aria-pressed", soundOn ? "true" : "false");
+        if (padSound) padSound.textContent = soundOn ? "mute" : "sound";
+    }
+    function wakeAudio() {
+        if (!soundOn) return;
+        if (!audio) audio = makeAudio();
+        if (audio) audio.on();
+    }
+    function setSound(v) {
+        soundOn = v;
+        try { localStorage.setItem("probe-sound", v ? "on" : "off"); } catch (e) { /* a visit's worth */ }
+        if (v) wakeAudio(); else if (audio) audio.off();
+        soundLabel();
+    }
+
     // ---- sleeping, scanning, looking ---------------------------------------
     function setSleep(on, why) {
         if (on === asleep) return;
@@ -651,6 +796,7 @@
         } else {
             asleep = false;
             log("woke after " + span(t - sleptFrom) + ". " + (why || "you called."));
+            if (audio) audio.chime();
             museIn = 10 + Math.random() * 10;
             save();
         }
@@ -674,6 +820,7 @@
         if (!best) { log("scan: nothing in range. " + EMPTY[Math.floor(Math.random() * EMPTY.length)]); return; }
         if (best.scanned) { log(best.name + " is already in the log."); return; }
         best.scanned = true;
+        if (audio) audio.ping();
         best.scan.forEach(function (s) { log(s, "scan"); });
         if (best.dose && best.dose.on === "scan") dose(best.dose);
         if (best.i <= CHARTED) charted++;
@@ -1031,6 +1178,7 @@
             if (Math.abs(da) < 0.004 && Math.abs(aimPitch - pitch) < 0.004) { yaw = aimYaw; pitch = aimPitch; aimYaw = null; }
         }
         if (ping > 0) ping = Math.max(0, ping - dt * 1.4);
+        if (audio) audio.tick(asleep, trip);
         if (statusOut) statusOut.textContent = met(t) + " · " + lightYears(t) + " ly out" + (asleep ? " · asleep" : "") + (trip > 0.3 ? " · not dust" : "");
         var hb = facingHome() ? "look ahead" : "look home";
         if (homeButton && homeButton.textContent !== hb) homeButton.textContent = hb;
@@ -1067,6 +1215,7 @@
         drag.x = e.clientX; drag.y = e.clientY;
     });
     function drop() {
+        wakeAudio();
         if (drag && !drag.moved && performance.now() - drag.at < 500) scan();
         drag = null;
     }
@@ -1076,6 +1225,8 @@
         var el = e.target, tag = el && el.tagName;
         if (e.metaKey || e.ctrlKey || e.altKey || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (el && el.isContentEditable)) return;
         var k = (e.key || "").toLowerCase();
+        if (k === "m") { setSound(!soundOn); return; }
+        if (k === "s" || k === "x" || k === "h" || k === "f") wakeAudio();
         if (k === "s") setSleep(!asleep);
         else if (k === "x") scan();
         else if (k === "h") lookHome();
@@ -1115,6 +1266,12 @@
         }
         fill(true);
     }
+    if (soundButton) soundButton.addEventListener("click", function () { setSound(!soundOn); });
+    if (padSound) padSound.addEventListener("click", function () { setSound(!soundOn); });
+    [sleepButton, scanButton, homeButton, newButton, fullButton, padSleep, padScan, padHome].forEach(function (b) {
+        if (b) b.addEventListener("click", wakeAudio);
+    });
+    soundLabel();
     if (fullButton) fullButton.addEventListener("click", fullscreen);
     if (unfillButton) unfillButton.addEventListener("click", fullscreen);
     document.addEventListener("fullscreenchange", fullLabel);
@@ -1129,7 +1286,10 @@
         asleep = false; sleepLabel();
         launch();
     });
-    document.addEventListener("visibilitychange", function () { run(!document.hidden); });
+    document.addEventListener("visibilitychange", function () {
+        run(!document.hidden);
+        if (audio) { if (document.hidden || !soundOn) audio.off(); else audio.on(); }
+    });
     window.addEventListener("pagehide", save);
 
     if (!resume()) launch();
@@ -1143,6 +1303,7 @@
         go: function (days) { t = Math.max(0, days); settle(); },
         look: function (y, p) { aimYaw = null; yaw = y; pitch = p || 0; },
         sleep: setSleep, scan: scan,
-        dose: function (sec) { dose({ sec: sec || 30, wait: 0 }); }
+        dose: function (sec) { dose({ sec: sec || 30, wait: 0 }); },
+        sound: setSound, audio: function () { return audio; }
     };
 }());

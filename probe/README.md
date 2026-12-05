@@ -109,6 +109,36 @@ the log are left behind under it, so the stage has three pads of its own
 (sleep, scan, home), and the canvas writes the log's last three lines
 itself, above the pads, each fading a while after it was said.
 
+## Sound
+
+Made in `makeAudio()` from oscillators and noise; there is no audio file.
+
+- The ship: seven seconds of brown noise, looped (a ramp is taken off it so
+  the loop has no seam), under a 170 Hz lowpass; a band of the same noise
+  at 330 Hz for speakers too small to carry the rest; a little white hiss
+  above 2.6 kHz; and sines at 55, 55.35, 82.5, 110.2 and 165 Hz, the first
+  two beating once every three seconds. A 0.07 Hz swell moves the level.
+  On a touch device, whose speaker carries little under 150 Hz, the band
+  and the upper tones are turned up and a pair at 220 Hz is added.
+- The music: every ten to sixteen seconds a chord of three notes from the
+  day's scale, fourteen to twenty-one seconds each, a sine and a triangle
+  nine cents apart, fading in over forty percent of their length; under
+  half the time a short high note as well. They go to a 0.61 second delay
+  that feeds half of itself back through a lowpass. The root (one of seven
+  semitones up from A) and the scale (one of five) come from the seed.
+- What it follows: asleep, the lowpass opens to 420 Hz, the ship comes up
+  and the music goes down. In a trip the notes bend (4 to 59 cents, faster)
+  and the delay feeds back more. A scan is two quick high notes; waking is
+  three notes up.
+
+It is on unless turned off, and the choice is kept in `localStorage` under
+`probe-sound`. A browser allows no sound before a touch, so the context is
+made on the first tap, key or button on the probe, not on a drag's first
+contact; `js/unmute.js` does what an iPhone needs. It fades out when the
+tab is hidden. `audio.tick()` runs once a frame and schedules notes against
+the context's clock, so nothing runs on a timer. M, the sound button, or
+the mute pad in full screen turn it off.
+
 ## Keeping
 
 The voyage (seed, `t`, what has been scanned, the place in the deck) is in
