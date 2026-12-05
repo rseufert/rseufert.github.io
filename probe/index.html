@@ -15,13 +15,13 @@ last marker nothing is charted, and it goes on anyway.</p>
 
 <div class="stage" id="probe-room">
   <canvas id="probe-stage" tabindex="0" aria-label="the view from the probe: stars, dust going by, and whatever the course passes next, drawn in wireframe"></canvas>
-  <p class="pads"><button type="button" id="probe-pad-sleep">sleep</button><button type="button" id="probe-pad-scan">scan</button><button type="button" id="probe-pad-home">home</button></p>
+  <p class="pads"><button type="button" id="probe-pad-sleep">sleep</button><button type="button" id="probe-pad-scan">scan</button><button type="button" id="probe-pad-home">home</button><button type="button" id="probe-pad-track">drift</button><button type="button" id="probe-pad-sound">mute</button></p>
   <button type="button" class="unfill" id="probe-unfill" hidden aria-label="leave fullscreen">&times;</button>
 </div>
 
 <div class="bar">
-  <p class="buttons"><button type="button" id="probe-sleep" aria-pressed="false">sleep</button> <button type="button" id="probe-scan">scan</button> <button type="button" id="probe-home">look home</button> <button type="button" id="probe-full" aria-pressed="false">fullscreen</button> <button type="button" id="probe-new">relaunch</button> <output id="probe-status" class="status"></output></p>
-  <p class="hint">drag to look around &middot; tap the sky or <kbd>x</kbd> to scan &middot; <kbd>s</kbd> sleep and wake &middot; <kbd>h</kbd> look home, and back &middot; <kbd>f</kbd> the whole screen</p>
+  <p class="buttons"><button type="button" id="probe-sleep" aria-pressed="false">sleep</button> <button type="button" id="probe-scan">scan</button> <button type="button" id="probe-home">look home</button> <button type="button" id="probe-sound" aria-pressed="true">sound</button> <button type="button" id="probe-track">track: drift</button> <button type="button" id="probe-full" aria-pressed="false">fullscreen</button> <button type="button" id="probe-new">relaunch</button> <output id="probe-status" class="status"></output></p>
+  <p class="hint">drag to look around &middot; tap the sky or <kbd>x</kbd> to scan &middot; <kbd>s</kbd> sleep and wake &middot; <kbd>h</kbd> look home, and back &middot; <kbd>f</kbd> the whole screen &middot; <kbd>n</kbd> next track &middot; <kbd>m</kbd> silence</p>
 </div>
 
 <ol class="log" id="probe-log" aria-live="polite" aria-label="the probe's log"></ol>
@@ -63,8 +63,15 @@ as you care to stay out; nobody has charted those, so each scan is a first. The 
 your browser, and the probe keeps going while the page is shut, as far as the next thing it would
 wake you for. <code>#void=N</code> asks for another sky.
 <a href="https://github.com/rseufert/rseufert.github.io/blob/master/probe/probe.js">One script</a>,
-one canvas, no library. The idea is an old one in science fiction: a mind is a pattern, and a
+one canvas, no library. The sound is made on the spot, not played from a file: the ship, which is low
+noise and a few tones beating against each other, and over it a playlist of six, each three and a half
+minutes and each in a key that comes from the date: drift, which is slow notes and no pulse; lo-fi,
+four chords and a lazy beat on a worn record; prog, an arpeggio in seven with bars of five and nine;
+dark, two low notes that do not get on; primal, three drums in twelve; and goth house, four on the
+floor in a minor key with an organ and a bell. It starts with your first
+touch, <kbd>n</kbd> is the next track, and <kbd>m</kbd> or the button silences it for good. The idea is an old one in science fiction: a mind is a pattern, and a
 pattern can be sent where a body cannot. It came out of an afternoon talking with Claude about
 hemp law, Marx, robots and starships, which is how these things go.</p>
 </div>
+<script src="/js/unmute.js?v={{ site.time | date: '%s' }}"></script>
 <script src="/probe/probe.js?v={{ site.time | date: '%s' }}"></script>

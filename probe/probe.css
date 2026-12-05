@@ -109,7 +109,7 @@ body.filled { overflow: hidden; }
 .probe-page .pads { display: none; }
 .probe-page .stage:fullscreen .pads, .probe-page .stage.filled .pads {
     display: flex;
-    gap: 10px;
+    gap: 6px;
     justify-content: center;
     position: absolute;
     left: 0;
@@ -121,10 +121,10 @@ body.filled { overflow: hidden; }
 }
 .probe-page .pads button {
     pointer-events: auto;
-    min-width: 78px;
+    min-width: 58px;
     height: 44px;
-    padding: 0 14px;
-    font: 14px var(--mono);
+    padding: 0 8px;
+    font: 13px var(--mono);
     color: #ffb000;
     background: rgba(0, 0, 0, 0.55);
     border: 1px solid rgba(255, 176, 0, 0.6);

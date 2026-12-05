@@ -109,6 +109,74 @@ the log are left behind under it, so the stage has three pads of its own
 (sleep, scan, home), and the canvas writes the log's last three lines
 itself, above the pads, each fading a while after it was said.
 
+## Sound
+
+Made in `makeAudio()` from oscillators and noise; there is no audio file.
+
+- The ship: seven seconds of brown noise, looped (a ramp is taken off it so
+  the loop has no seam), under a 170 Hz lowpass; a band of the same noise
+  at 330 Hz for speakers too small to carry the rest; a little white hiss
+  above 2.6 kHz; and sines at 55, 55.35, 82.5, 110.2 and 165 Hz, the first
+  two beating once every three seconds. A 0.07 Hz swell moves the level.
+  On a touch device, whose speaker carries little under 150 Hz, the band
+  and the upper tones are turned up and a pair at 220 Hz is added. The
+  whole ship is then 15% quieter there than on a desktop.
+- The music: a playlist of six tracks, three and a half minutes each, in
+  turn. Each is a few settings (the echo's length and darkness, how much
+  the notes bend, how loud the ship is under it) and a function that
+  writes the next step at a given time and returns how long until the one
+  after. Each gets a random seeded by the day and the track, so a track is
+  the same tune all day and starts from the top when it comes round. The
+  root (one of seven semitones up from A) is the day's and is shared.
+  - drift: every ten to sixteen seconds three notes from a five or seven
+    note scale, fourteen to twenty-one seconds each, a sine and a triangle
+    nine cents apart; under half the time a short high note as well.
+  - lo-fi: 68 to 77 beats a minute in swung sixteenths. Four seventh
+    chords round and round on a struck triangle wave under a 1.5 kHz
+    lowpass, a bass under each, a kick, a snare on two and four, hats, a
+    wandering line every other bar, clicks for the record, and ten cents
+    of slow wobble for the tape.
+  - prog: eighths at 128 to 141. Bars of 7, 7, 7, 7, 5, 5, 7, 9; a sawtooth
+    arpeggio over a chord a bar, a square bass and a kick on the accents
+    (2+2+3, 3+2, 2+2+2+3), a snare, a slow sawtooth chord every two bars,
+    and a square lead over the last two.
+  - dark: no pulse. Every eleven to seventeen seconds two low sawtooth
+    notes a semitone or a tritone apart, sometimes four inharmonic
+    partials struck together (metal), sometimes a band of noise swelling
+    and going (wind), sometimes two low thumps close together. The echo
+    feeds back most and is darkest here, and the ship is loudest.
+  - primal: twelve steps a bar at 60 to 71 dotted beats a minute. Three
+    drums on Euclidean rhythms of 5, 4 and 7 in 12, sticks on 3 in 12, each
+    turned by a seeded amount and redrawn every eight bars; a shaker; a
+    sawtooth drone on the root and the fifth; every four bars, usually, a
+    call of three to five notes; and a fast shake on every held note.
+  - goth house: sixteenths at 121 to 126 in a natural or harmonic minor.
+    A kick on every beat, a clap on two and four, an open hat off the
+    beat, a sawtooth bass on the off-beat with a quieter octave after it,
+    a four-note organ chord (sawtooth and square) held a bar and changed
+    every two, and a bell (a triangle with a faint partial just over the
+    octave) going round an eight-note figure. Sixteen bars: four coming
+    in, eight full, two with the kick taken away and one high note held
+    across them, two back.
+  Notes go to a 0.61 second delay that feeds back through a lowpass; drums
+  go round it. Changing track gives the new one its own pair of gains and
+  fades the old pair, so the last track's long notes die under the first
+  of the next.
+- What it follows: asleep, the lowpass opens to 420 Hz, the ship comes up
+  and the music goes down. In a trip the notes bend (4 to 59 cents, faster)
+  and the delay feeds back more. A scan is two quick high notes; waking is
+  three notes up.
+
+It is on unless turned off, and the choice is kept in `localStorage` under
+`probe-sound`. A browser allows no sound before a touch, so the context is
+made on the first tap, key or button on the probe, not on a drag's first
+contact; `js/unmute.js` does what an iPhone needs. It fades out when the
+tab is hidden. `audio.tick()` runs once a frame and schedules notes against
+the context's clock, three tenths of a second ahead, so nothing runs on a
+timer. M, the sound button, or the mute pad in full screen turn it off. N,
+the track button, or the pad that carries the track's name go to the next
+track, and the track is kept in `localStorage` under `probe-track`.
+
 ## Keeping
 
 The voyage (seed, `t`, what has been scanned, the place in the deck) is in
