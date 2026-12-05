@@ -80,7 +80,7 @@
     var SLEEP = 300;        // and asleep
     var WAKE = 150;         // days before a closest approach that the probe wakes you
     var RANGE = 900;        // how far off a thing is drawn
-    var SCAN = 320;         // how near it has to be to scan
+    var SCAN = 800;         // how near it has to be to scan: nearly as far as it is drawn, so about two minutes either side of passing
     var YEAR = 365.25;
     var CHARTED = 7;        // things on the day's chart; the marker is the next one
 

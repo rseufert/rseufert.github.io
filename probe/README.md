@@ -95,7 +95,8 @@ point is rotated into its frame, and divided by its depth. Back to front:
 ## Hands
 
 A drag turns the head; a tap, or X, scans, which logs the nearest thing
-within `SCAN` (320); S sleeps and wakes; H looks home and back (it goes by
+within `SCAN` (800, a little inside the 900 at which a thing is drawn, which
+awake is two minutes and a bit either side of closest approach); S sleeps and wakes; H looks home and back (it goes by
 where the head is headed, so during the launch's last look at home it keeps
 you looking, and the button reads "look ahead" whenever home is where you
 are facing or turning to); the arrow
