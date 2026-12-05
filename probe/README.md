@@ -120,7 +120,7 @@ Made in `makeAudio()` from oscillators and noise; there is no audio file.
   two beating once every three seconds. A 0.07 Hz swell moves the level.
   On a touch device, whose speaker carries little under 150 Hz, the band
   and the upper tones are turned up and a pair at 220 Hz is added.
-- The music: a playlist of five tracks, three and a half minutes each, in
+- The music: a playlist of six tracks, three and a half minutes each, in
   turn. Each is a few settings (the echo's length and darkness, how much
   the notes bend, how loud the ship is under it) and a function that
   writes the next step at a given time and returns how long until the one
@@ -149,6 +149,14 @@ Made in `makeAudio()` from oscillators and noise; there is no audio file.
     turned by a seeded amount and redrawn every eight bars; a shaker; a
     sawtooth drone on the root and the fifth; every four bars, usually, a
     call of three to five notes; and a fast shake on every held note.
+  - goth house: sixteenths at 121 to 126 in a natural or harmonic minor.
+    A kick on every beat, a clap on two and four, an open hat off the
+    beat, a sawtooth bass on the off-beat with a quieter octave after it,
+    a four-note organ chord (sawtooth and square) held a bar and changed
+    every two, and a bell (a triangle with a faint partial just over the
+    octave) going round an eight-note figure. Sixteen bars: four coming
+    in, eight full, two with the kick taken away and one high note held
+    across them, two back.
   Notes go to a 0.61 second delay that feeds back through a lowpass; drums
   go round it. Changing track gives the new one its own pair of gains and
   fades the old pair, so the last track's long notes die under the first

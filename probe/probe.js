@@ -660,10 +660,10 @@
     // and then one high note on its own. The key and the scale come from the
     // seed, so the day has a sound as well as a sky. Asleep, the filter opens
     // and the ship is louder; in a trip the notes bend and the echoes pile up.
-    // That is the first track of five. The others are further down: a lo-fi
-    // one, a prog one, a dark one and a primal one, each written the same way,
+    // That is the first track of six. The others are further down: a lo-fi
+    // one, a prog one, a dark one, a primal one and a goth house one, each written the same way,
     // a step at a time against the context's clock, and played in turn.
-    var TRACK_NAMES = ["drift", "lo-fi", "prog", "dark", "primal"], LENGTH = 210;     // a track has three and a half minutes
+    var TRACK_NAMES = ["drift", "lo-fi", "prog", "dark", "primal", "goth house"], LENGTH = 210;     // a track has three and a half minutes
     function makeAudio(first, onTrack) {
         var AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return null;
@@ -848,6 +848,32 @@
                     }
                     i++; return step;
                 };
+            } },
+            // goth house: four on the floor in a minor key. A kick on every beat, a clap on two and four, a hat
+            // off the beat, a sawtooth bass that ducks out of the kick's way, an organ holding the chord, and a
+            // bell going round over it. Sixteen bars: four to come in, eight full, two with the floor taken away.
+            { name: "goth house", cut: 2300, fb: 0.56, tone: 1300, bend: 5, rate: 0.19, ship: 0.5, make: function (r) {
+                var SC = pick([[0, 2, 3, 5, 7, 8, 10], [0, 2, 3, 5, 7, 8, 11]], r), PROG = pick([[0, 5, 2, 6], [0, 3, 5, 4], [0, 6, 5, 4], [0, 5, 3, 4]], r);
+                var BELL = shuffle([0, 2, 4, 7, 4, 2, 9, 7], r), six = 60 / (121 + Math.floor(r() * 6)) / 4, i = 0;
+                return function (at) {
+                    var st = i % 16, bar = Math.floor(i / 16), part = bar % 16, deg = PROG[Math.floor(bar / 2) % 4];
+                    var floor = part < 12 || part > 13, full = part >= 4, f;
+                    if (st % 4 === 0 && floor) thump(grp.per, at, 135, 44, 0.3, 0.5);
+                    if ((st === 4 || st === 12) && full) { hiss(grp.per, at, "bandpass", 1500, 1, 0.18, 0.17); hiss(grp.per, at + 0.013, "bandpass", 1500, 1, 0.14, 0.1); }
+                    if (st % 4 === 2) hiss(grp.per, at, "highpass", 7500, 0.5, 0.11, 0.06);
+                    else if (st % 2 === 1 && full) hiss(grp.per, at, "highpass", 9000, 0.5, 0.03, 0.022);
+                    if (st % 4 === 2) pluck(grp.per, "sawtooth", hzOf(SC, deg, -1), at, six * 1.6, 0.13, 320);
+                    else if (st % 4 === 3 && floor) pluck(grp.per, "sawtooth", hzOf(SC, deg, 0), at, six * 0.9, 0.06, 420);
+                    if (st === 0) [0, 2, 4, 7].forEach(function (d, k) {
+                        pad(grp.mel, hzOf(SC, deg + d, 0), at, six * 17, floor ? 0.034 : 0.05, 0.25, k % 2 ? ["square", "sawtooth"] : ["sawtooth", "sawtooth"]);
+                    });
+                    if (full && st % 2 === 0 && (part >= 8 || st % 4 === 0)) {
+                        f = hzOf(SC, deg + BELL[(st / 2 + bar * 3) % 8], 2);
+                        pluck(grp.mel, "triangle", f, at, 1.3, 0.05, 2600); pluck(grp.mel, "sine", f * 2.01, at, 0.6, 0.014, 5000);
+                    }
+                    if (st === 0 && part === 12) pad(grp.mel, hzOf(SC, deg + 4, 2), at, six * 34, 0.05, six * 12, ["sine", "triangle"]);
+                    i++; return six;
+                };
             } }
         ];
         var cur = -1, now = TRACKS[0], stepFn = null, next = 0, endAt = 0, on = false, was = { asleep: null, trip: -1 };
@@ -913,7 +939,7 @@
     try { soundOn = localStorage.getItem("probe-sound") !== "off"; track = (+localStorage.getItem("probe-track") || 0) % TRACK_NAMES.length; } catch (e) { /* on, from the top */ }
     function trackLabel() {
         if (trackButton) trackButton.textContent = "track: " + TRACK_NAMES[track];
-        if (padTrack) padTrack.textContent = TRACK_NAMES[track];
+        if (padTrack) padTrack.textContent = TRACK_NAMES[track].split(" ")[0];
     }
     function setTrack(i) {
         track = ((i % TRACK_NAMES.length) + TRACK_NAMES.length) % TRACK_NAMES.length;
