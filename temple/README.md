@@ -244,7 +244,11 @@ average for a part-filled one, the number of dots in proportion to the
 electrons. The view turns on a yaw and a pitch, z up, orthographic. The
 radial plot is the same P(r), summed over subshells for the whole atom,
 with each shell's Bohr radius n²/Z (the charge of its fullest subshell)
-dashed on the same axis.
+dashed on the same axis. A zoom (a logarithmic slider from 1× to 40×,
+the wheel on the cloud, and "the core", which frames the innermost shell)
+scales the cloud and the plot's axis together; the plot is drawn from the
+formula, not the sampling grid, so it stays smooth at any zoom, and the
+zoom goes in the address as `zoom=`.
 
 The tie-ins: the seven metals carry their planets' signs and link to the
 square in the talisman press (`#planet=` in its address) and to the Monas

@@ -22,6 +22,7 @@
     function $(id) { return document.getElementById(id); }
     var colorsOut = $("el-colors"), legendOut = $("el-legend"), cellOut = $("el-cell"), hourOut = $("el-hour"), skyOut = $("el-sky");
     var tempIn = $("el-temp"), tempOut = $("el-temp-out"), yearIn = $("el-year"), yearOut = $("el-year-out");
+    var zoomRow = $("el-zoom-row"), zoomIn = $("el-zoom"), zoomOut = $("el-zoom-out");
     var viewsOut = $("el-views"), orbitalsOut = $("el-orbitals"), mOut = $("el-m"), atomCap = $("el-atom-cap"), fourOut = $("el-four");
     var MONO = 'Menlo, Consolas, "DejaVu Sans Mono", monospace', SERIF = 'Georgia, "Times New Roman", serif';
     var INK = "#7cf5c8", MID = "#5ad2a4", DIM = "#2a5a4a", FAINT = "#163a2e", AMBER = "#ffb000", PAPER = "#020705", DPR = Math.min(2, window.devicePixelRatio || 1);
@@ -151,8 +152,10 @@
         for (var i = 0; i <= N; i++) { var r = i * dr, R = radial(n, l, Z, r); P[i] = r * r * R * R; }
         for (i = 0; i <= N; i++) { sum += P[i] * dr; C[i] = sum; }
         for (i = 0; i <= N; i++) { P[i] /= sum; C[i] /= sum; }
-        return { P: P, C: C, dr: dr, rmax: rmax, N: N };
+        return { P: P, C: C, dr: dr, rmax: rmax, N: N, norm: sum, n: n, l: l, Z: Z };
     }
+    // the normalised density at any distance, for the plot, so a zoomed axis is drawn from the formula and not the grid
+    function densityAt(T, r) { var R = radial(T.n, T.l, T.Z, r); return r * r * R * R / T.norm; }
     function sampleR(T, u) { var lo = 0, hi = T.N; while (lo < hi) { var mid = (lo + hi) >> 1; if (T.C[mid] < u) lo = mid + 1; else hi = mid; } return lo * T.dr + Math.random() * T.dr; }
     // the real spherical harmonics, unnormalised, of a unit vector; the names the chemists give them
     var ANG = [
@@ -172,14 +175,16 @@
     }
 
     // ---- the state of the room, kept in the address ----------------------------------
-    var S = { el: 26, color: "family", view: "shells", orbital: "all", m: 0, T: 298, year: 2016, fam: null, show: null };
+    var S = { el: 26, color: "family", view: "shells", orbital: "all", m: 0, T: 298, year: 2016, fam: null, zoom: 1 };
+    var ZOOM_MAX = 40;   // the slider is logarithmic, 1× to 40×
+    function clampZoom(z) { return Math.max(1, Math.min(ZOOM_MAX, isFinite(z) ? z : 1)); }
     var YEAR_MIN = 1600, YEAR_MAX = 2016;
     function fromHash() {
         var q = Object.create(null);
         location.hash.slice(1).split("&").forEach(function (kv) { var i = kv.indexOf("="); if (i > 0) { try { q[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); } catch (err) { /* a malformed escape is ignored */ } } });
         if (!Object.keys(q).length) return false;
         // a link is the whole setting: what it leaves out goes back to the default
-        S.year = YEAR_MAX; S.T = 298; S.fam = null;
+        S.year = YEAR_MAX; S.T = 298; S.fam = null; S.zoom = 1;
         if (q.el) { var n = BY[q.el] || BY[String(q.el).toLowerCase()] || (+q.el >= 1 && +q.el <= 118 ? Math.round(+q.el) : 0); if (n) S.el = n; }
         if (q.color && COLORS.some(function (c) { return c[0] === q.color; })) S.color = q.color;
         if (q.view === "cloud" || q.view === "shells") S.view = q.view;
@@ -187,6 +192,7 @@
         if (q.m != null && /^\d$/.test(q.m)) S.m = +q.m;
         if (q.t && isFinite(+q.t)) S.T = Math.max(0, Math.min(6000, +q.t));
         if (q.year && isFinite(+q.year)) S.year = Math.max(YEAR_MIN, Math.min(YEAR_MAX, +q.year));
+        if (q.zoom && isFinite(+q.zoom)) S.zoom = clampZoom(+q.zoom);
         if (q.family) { var f = FAMILY.filter(function (x) { return x[0].replace(/ /g, "-") === q.family; })[0]; S.fam = f ? f[0] : null; }
         return true;
     }
@@ -197,6 +203,7 @@
         if (S.color === "state" || S.T !== 298) p.push("t=" + S.T);
         if (S.year !== YEAR_MAX) p.push("year=" + S.year);
         if (S.fam) p.push("family=" + S.fam.replace(/ /g, "-"));
+        if (S.view === "cloud" && S.zoom > 1.005) p.push("zoom=" + Math.round(S.zoom * 10) / 10);
         return p.join("&");
     }
     var hashTimer = 0;
@@ -415,7 +422,7 @@
     }
     function drawCloud(ctx) {
         if (!cloud) buildCloud();
-        var cx = AW / 2, cy = AW / 2, sc = AW * 0.44 / cloud.reach, cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+        var cx = AW / 2, cy = AW / 2, sc = AW * 0.44 / cloud.reach * S.zoom, cyw = Math.cos(yaw), syw = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
         var dot = Math.max(1, AW * 0.0028);
         ctx.globalCompositeOperation = "lighter";
         for (var i = 0; i < cloud.pts.length; i++) {
@@ -448,17 +455,17 @@
         var Wd = radCanvas.width / DPR, Ht = radCanvas.height / DPR, ctx = rctx;
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = PAPER; ctx.fillRect(0, 0, Wd, Ht);
         if (!cloud) buildCloud();
-        var list = cloud.list, rmax = cloud.reach * 1.15, pad = 28, x0 = pad, x1 = Wd - 10, y0 = Ht - 22, y1 = 10, N = 260, sums = new Float64Array(N + 1), per = [];
+        var list = cloud.list, rmax = cloud.reach * 1.15 / S.zoom, pad = 28, x0 = pad, x1 = Wd - 10, y0 = Ht - 22, y1 = 10, N = 260, sums = new Float64Array(N + 1), per = [];
         list.forEach(function (sub) {
             var t = cloud.tabs[sub], w = S.orbital === "all" ? cloud.c[sub] : 1, arr = new Float64Array(N + 1);
-            for (var i = 0; i <= N; i++) { var r = i / N * rmax, j = Math.min(t.T.N, Math.round(r / t.T.dr)); arr[i] = (r <= t.T.rmax ? t.T.P[j] : 0) * w; sums[i] += arr[i]; }
+            for (var i = 0; i <= N; i++) { var r = i / N * rmax; arr[i] = (r <= t.T.rmax ? densityAt(t.T, r) : 0) * w; sums[i] += arr[i]; }
             per.push([sub, arr]);
         });
         var top = 0; for (var i = 0; i <= N; i++) top = Math.max(top, sums[i]);
         ctx.strokeStyle = DIM; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0, y1); ctx.lineTo(x0, y0); ctx.lineTo(x1, y0); ctx.stroke();
         ctx.fillStyle = DIM; ctx.font = "10px " + MONO; ctx.textAlign = "center"; ctx.textBaseline = "top";
-        var stepA = rmax > 20 ? 5 : rmax > 8 ? 2 : rmax > 3 ? 1 : 0.5;
-        for (var a = 0; a <= rmax; a += stepA) { var x = x0 + a / rmax * (x1 - x0); ctx.fillText(String(a), x, y0 + 4); ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y0 + 3); ctx.stroke(); }
+        var raw = rmax / 5, mag = Math.pow(10, Math.floor(Math.log(raw) / Math.LN10)), stepA = raw / mag > 5 ? 10 * mag : raw / mag > 2 ? 5 * mag : raw / mag > 1 ? 2 * mag : mag;
+        for (var k = 0, a = 0; a <= rmax * 0.97; a = ++k * stepA) { var x = x0 + a / rmax * (x1 - x0); ctx.fillText(String(Math.round(a * 1000) / 1000), x, y0 + 4); ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x, y0 + 3); ctx.stroke(); }
         ctx.textAlign = "right"; ctx.fillText("a₀", x1, y0 + 4);
         // the Bohr radius of each shell, n²/Z with the screened charge
         var marks = {};
@@ -472,7 +479,7 @@
         function curve(arr, col, wdt) { ctx.strokeStyle = col; ctx.lineWidth = wdt; ctx.beginPath(); for (var i = 0; i <= N; i++) { var x = x0 + i / N * (x1 - x0), y = y0 - arr[i] / top * (y0 - y1 - 14); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke(); }
         if (S.orbital === "all") per.forEach(function (p) { curve(p[1], hexA(SUB_INK[cloud.subs.indexOf(p[0]) % SUB_INK.length], 0.55), 1); });
         curve(sums, INK, 1.6);
-        ctx.fillStyle = DIM; ctx.textAlign = "right"; ctx.textBaseline = "top"; ctx.fillText("how likely at each distance", x1, y1);
+        if (Wd >= 560) { ctx.fillStyle = DIM; ctx.textAlign = "right"; ctx.textBaseline = "top"; ctx.fillText("how likely at each distance", x1, y1); }
     }
     function caption() {
         if (!atomCap || !DATA) return;
@@ -483,7 +490,7 @@
             var subs = S.orbital === "all" ? subsOf(c) : [S.orbital];
             var z = subs.map(function (k) { return k + " " + (Math.round(zeff(e.n, c, k) * 100) / 100); }).join(", ");
             s = (e.n === 1 ? "Hydrogen's orbitals are exact: the cloud is sampled from the solution of Schrödinger's equation itself, with the nucleus's whole charge. " : "Every atom but hydrogen is drawn with hydrogen's orbitals and a smaller nuclear charge, screened by the electrons inside by Slater's rules of 1930, which is the textbook approximation, not the truth: the charge each sees, " + z + ". ")
-                + "Each dot is one place the electron might be found, drawn at random from the density" + (S.orbital === "all" ? "; every filled subshell is overlaid in its own ink, each spread evenly round as a filled one is" : ", the real orbital the chemists draw, with its lobes and the nodes where it is never found") + ". Drag to turn it. Under it, the chance at each distance from the nucleus, and the Bohr radius of each shell for the same charge, dashed: where they meet the two pictures agree.";
+                + "Each dot is one place the electron might be found, drawn at random from the density" + (S.orbital === "all" ? "; every filled subshell is overlaid in its own ink, each spread evenly round as a filled one is" : ", the real orbital the chemists draw, with its lobes and the nodes where it is never found") + ". Drag to turn it, and zoom with the slider or the wheel to see the inner shells; the plot zooms with it. Under it, the chance at each distance from the nucleus, and the Bohr radius of each shell for the same charge, dashed: where they meet the two pictures agree.";
         }
         atomCap.textContent = s;
     }
@@ -500,6 +507,12 @@
             var l = S.orbital === "all" ? 0 : L_OF[S.orbital[1]];
             mOut.hidden = S.view !== "cloud" || l === 0;
             mOut.innerHTML = l ? ANG[l].map(function (a, i) { return "<button type=\"button\" data-m=\"" + i + "\" aria-pressed=\"" + (Math.min(S.m, 2 * l) === i) + "\">" + a[1] + "</button>"; }).join(" ") : "";
+        }
+        if (zoomRow) {
+            zoomRow.hidden = S.view !== "cloud";
+            if (zoomIn) zoomIn.value = String(Math.round(Math.log(S.zoom) / Math.log(ZOOM_MAX) * 100));
+            if (zoomOut && S.view === "cloud" && !cloud) buildCloud();
+            if (zoomOut && cloud) { var span = cloud.reach / S.zoom; zoomOut.textContent = (Math.round(S.zoom * 10) / 10) + "×, out to " + (span >= 10 ? Math.round(span) : span >= 1 ? Math.round(span * 10) / 10 : Math.round(span * 100) / 100) + " a₀"; }
         }
         if (legendOut) legend();
         var tempRow = $("el-temp-row"); if (tempRow) tempRow.classList.toggle("on", S.color === "state");
@@ -560,6 +573,16 @@
     if (yearIn) yearIn.addEventListener("input", function () { S.year = +yearIn.value; refresh(); });
     if (viewsOut) viewsOut.addEventListener("click", function (ev) { var b = ev.target.closest("button"); if (!b) return; S.view = b.dataset.view; cloud = null; refresh(); });
     if (orbitalsOut) orbitalsOut.addEventListener("click", function (ev) { var b = ev.target.closest("button"); if (!b) return; S.orbital = b.dataset.orbital; S.m = S.orbital[1] === "p" ? 2 : S.orbital[1] === "d" ? 2 : S.orbital[1] === "f" ? 3 : 0; cloud = null; refresh(); });
+    function setZoom(z) { S.zoom = clampZoom(z); setButtons(); drawAtom(); drawRadial(); keep(); }
+    if (zoomIn) zoomIn.addEventListener("input", function () { setZoom(Math.pow(ZOOM_MAX, +zoomIn.value / 100)); });
+    if (zoomRow) zoomRow.addEventListener("click", function (ev) { var b = ev.target.closest("button[data-zoom]"); if (b) setZoom(b.dataset.zoom === "core" ? coreZoom() : +b.dataset.zoom); });
+    // "the core": everything inside the outer shell, framed with room round it; for a single orbital, its own Bohr radius
+    function coreZoom() {
+        if (!cloud) buildCloud();
+        var tabs = cloud.list.map(function (k) { return cloud.tabs[k]; }), top = Math.max.apply(null, tabs.map(function (t) { return t.n; })), r = 0;
+        tabs.forEach(function (t) { if ((tabs.length === 1 || t.n === top - 1) && t.n * t.n / t.Z > r) r = t.n * t.n / t.Z; });
+        return r ? clampZoom(cloud.reach / (r * 2.2)) : 1;
+    }
     if (mOut) mOut.addEventListener("click", function (ev) { var b = ev.target.closest("button"); if (!b) return; S.m = +b.dataset.m; cloud = null; refresh(); });
     if (fourOut) fourOut.addEventListener("click", function (ev) {
         var b = ev.target.closest("button[data-els]"); if (!b) return;
@@ -573,6 +596,7 @@
         atomCanvas.addEventListener("pointerdown", function (ev) { if (S.view !== "cloud") return; drag = { x: ev.clientX, y: ev.clientY, yaw: yaw, pitch: pitch }; atomCanvas.setPointerCapture(ev.pointerId); });
         atomCanvas.addEventListener("pointermove", function (ev) { if (!drag) return; yaw = drag.yaw + (ev.clientX - drag.x) * 0.01; pitch = Math.max(-1.5, Math.min(1.5, drag.pitch + (ev.clientY - drag.y) * 0.01)); drawAtom(); });
         atomCanvas.addEventListener("pointerup", function () { drag = null; });
+        atomCanvas.addEventListener("wheel", function (ev) { if (S.view !== "cloud") return; ev.preventDefault(); setZoom(S.zoom * Math.exp(-ev.deltaY * 0.0015)); }, { passive: false });
         atomCanvas.addEventListener("pointercancel", function () { drag = null; });
     }
     window.addEventListener("hashchange", function () { if (fromHash()) { cloud = null; refresh(true); } });
