@@ -74,7 +74,7 @@
     var SUB_INK = ["#7cf5c8", "#9ad0ff", "#ffb000", "#ff9ad5", "#e6d36a", "#b49cff", "#ff7a6b", "#a6d96a", "#7cf5f0", "#ffb35c", "#ff6f9a", "#7f8cff", "#5ad2a4", "#ffd27a", "#9ad0ff", "#ff7a6b", "#e6d36a", "#b49cff", "#7cf5f0"];
 
     // ---- what an element is ----------------------------------------------------------
-    var DATA = null, EL = [], BY = {};
+    var DATA = null, EL = [], BY = Object.create(null);
     function place(n) {
         // the period and the group, and where the cell is drawn: the f rows sit below the seven
         var ends = [2, 10, 18, 36, 54, 86, 118], p = 0; while (n > ends[p]) p++;
@@ -175,7 +175,11 @@
     var S = { el: 26, color: "family", view: "shells", orbital: "all", m: 0, T: 298, year: 2016, fam: null, show: null };
     var YEAR_MIN = 1600, YEAR_MAX = 2016;
     function fromHash() {
-        var q = {}; location.hash.slice(1).split("&").forEach(function (kv) { var i = kv.indexOf("="); if (i > 0) q[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); });
+        var q = Object.create(null);
+        location.hash.slice(1).split("&").forEach(function (kv) { var i = kv.indexOf("="); if (i > 0) { try { q[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); } catch (err) { /* a malformed escape is ignored */ } } });
+        if (!Object.keys(q).length) return false;
+        // a link is the whole setting: what it leaves out goes back to the default
+        S.year = YEAR_MAX; S.T = 298; S.fam = null;
         if (q.el) { var n = BY[q.el] || BY[String(q.el).toLowerCase()] || (+q.el >= 1 && +q.el <= 118 ? Math.round(+q.el) : 0); if (n) S.el = n; }
         if (q.color && COLORS.some(function (c) { return c[0] === q.color; })) S.color = q.color;
         if (q.view === "cloud" || q.view === "shells") S.view = q.view;
@@ -184,7 +188,7 @@
         if (q.t && isFinite(+q.t)) S.T = Math.max(0, Math.min(6000, +q.t));
         if (q.year && isFinite(+q.year)) S.year = Math.max(YEAR_MIN, Math.min(YEAR_MAX, +q.year));
         if (q.family) { var f = FAMILY.filter(function (x) { return x[0].replace(/ /g, "-") === q.family; })[0]; S.fam = f ? f[0] : null; }
-        return Object.keys(q).length > 0;
+        return true;
     }
     function toHash() {
         var p = ["el=" + EL[S.el - 1].sym, "view=" + (S.view === "cloud" ? "cloud" : "shells")];
@@ -437,6 +441,10 @@
     // the radial density under the cloud, with the Bohr radii of the same charges marked on its axis
     function drawRadial() {
         if (!rctx || !DATA) return;
+        // the panel is hidden in the shells view and has no size there; size the canvas whenever it is shown
+        var box = radCanvas.parentNode.getBoundingClientRect();
+        if (!box.width) return;
+        if (radCanvas.width !== Math.round(box.width * DPR) || radCanvas.height !== Math.round(box.height * DPR)) { radCanvas.width = Math.round(box.width * DPR); radCanvas.height = Math.round(box.height * DPR); }
         var Wd = radCanvas.width / DPR, Ht = radCanvas.height / DPR, ctx = rctx;
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = PAPER; ctx.fillRect(0, 0, Wd, Ht);
         if (!cloud) buildCloud();
@@ -496,7 +504,7 @@
         if (legendOut) legend();
         var tempRow = $("el-temp-row"); if (tempRow) tempRow.classList.toggle("on", S.color === "state");
         if (tempIn) tempIn.value = String(S.T); if (tempOut) tempOut.textContent = Math.round(S.T) + " K, " + Math.round(S.T - 273.15) + " °C" + (Math.round(S.T) === 298 ? ", a room" : "");
-        if (yearIn) yearIn.value = String(S.year); if (yearOut) yearOut.textContent = S.year === YEAR_MAX ? "now, " + EL.length + " known" : S.year + ", " + EL.filter(function (e) { return known(e, S.year); }).length + " known" + (S.year >= 1869 && S.year < 1875 ? "; Mendeleev's gaps marked" : "");
+        if (yearIn) yearIn.value = String(S.year); if (yearOut) yearOut.textContent = S.year === YEAR_MAX ? "now, " + EL.length + " known" : S.year + ", " + EL.filter(function (e) { return known(e, S.year); }).length + " known" + (S.year >= 1869 && S.year < 1886 ? "; Mendeleev's gaps marked" : "");
     }
     function legend() {
         var items;

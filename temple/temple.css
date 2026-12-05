@@ -404,7 +404,7 @@ body.filled { overflow: hidden; }
 .temple-page.elements .cell { font: 13px/1.6 var(--mono); color: var(--soft); min-height: 6.4em; margin: 10px 0 20px; }
 .temple-page.elements .cell b { color: var(--ink); font-weight: normal; }
 .temple-page.elements .cell button { padding: 1px 8px; font-size: 12px; }
-.temple-page.elements .stage.el-atom { aspect-ratio: 1 / 1; max-height: 80vh; max-width: 80vh; margin: 8px auto 0; cursor: grab; touch-action: none; }
+.temple-page.elements .stage.el-atom { aspect-ratio: 1 / 1; max-height: 80vh; max-width: 80vh; margin: 8px auto 0; cursor: grab; touch-action: pan-y; }
 .temple-page.elements .el-radial { height: 150px; max-width: 80vh; margin: 6px auto 0; background: #020705; }
 .temple-page.elements .four { list-style: none; padding: 0; }
 .temple-page.elements .four li { margin: 0 0 10px; }

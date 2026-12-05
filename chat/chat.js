@@ -367,10 +367,11 @@
         return ELEMENTS.then(function (d) {
             var E = d.elements, e = null, k = m && m[1];
             if (k) e = /^\d+$/.test(k) ? E[+k - 1] : E.filter(function (x) { return x.sym.toLowerCase() === k || x.name.toLowerCase() === k || (k === "quicksilver" && x.n === 80); })[0];
-            if (!e) return general || (k && /^\d+$/.test(k)) ? "the periodic table is in the temple: all " + E.length + " elements, coloured by family or melted with a slider, the atom drawn as rings and as a cloud. " + (k && /^\d+$/.test(k) ? "there is no element " + k + " yet; the last is 118, oganesson. " : "") + "/temple/elements/." : null;
+            if (!e && !general && !(k && /^\d+$/.test(k))) return answer(t, 1);   // not about the table after all: the other rules get their turn
+            if (!e) return "the periodic table is in the temple: all " + E.length + " elements, coloured by family or melted with a slider, the atom drawn as rings and as a cloud. " + (k && /^\d+$/.test(k) ? "there is no element " + k + " yet; the last is 118, oganesson. " : "") + "/temple/elements/.";
             var when = e.year ? "found in " + e.year + " by " + e.by : "known in antiquity";
             return "element " + e.n + " is " + e.name.toLowerCase() + ", " + e.sym + ": " + (/^[aeiou]/.test(e.fam) ? "an " : "a ") + e.fam + ", weight " + e.w + ", " + when + "; the name is from " + e.from + ". its cell, and its atom drawn two ways: /temple/elements/#el=" + e.sym + ".";
-        }).catch(function () { return "the table did not come. it is at /temple/elements/."; });
+        }).catch(function () { return general ? "the table did not come. it is at /temple/elements/." : answer(t, 1); });
     }
     var ANSWERS = [
         [/\b(element|atomic number)\s+(no\.?\s*|number\s+)?\d{1,3}\b|\b(which|what) element is\b|\belement (called |named )?[a-z]{3,}\b|\bperiodic table\b|\bon the periodic table\b/, theElements],
