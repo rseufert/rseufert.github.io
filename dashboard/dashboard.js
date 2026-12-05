@@ -46,6 +46,11 @@
             clearTimeout(timer);
             if (!r.ok) throw new Error("HTTP " + r.status);
             return r;
+        }, function (e) {
+            clearTimeout(timer);
+            // Our own timer aborted it: say so plainly, not "signal is aborted".
+            if (ctl.signal.aborted) { var t = new Error("timed out"); t.timeout = true; throw t; }
+            throw e;
         });
     }
     // Fiscal Data's query language: fields=, filter=field:op:value,..., sort=, page[size]=
@@ -89,7 +94,8 @@
     }
     function failed(fig, err, retry) {
         fig.plot.textContent = "";
-        var p = el("p", "state failed", "couldn't reach the source (" + (err && err.message || "error") + "). ");
+        var p = el("p", "state failed", err && err.timeout ? "the source didn't answer within 45 seconds. " :
+            "couldn't reach the source (" + (err && err.message || "error") + "). ");
         var b = el("button", "retry", "try again");
         b.type = "button";
         b.addEventListener("click", retry);
