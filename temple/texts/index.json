@@ -83,6 +83,14 @@
   "shelf": "boehme",
   "title": "Dialogues on the Supersensual Life"
  },
+ "boyle": {
+  "bytes": 529465,
+  "edition": "Robert Boyle, 1661 · Gutenberg #22914",
+  "gutenberg": 22914,
+  "robust": "whole",
+  "shelf": "boyle",
+  "title": "The Sceptical Chymist"
+ },
  "bread": {
   "bytes": 450958,
   "edition": "Peter Kropotkin, 1892 · English, 1906 · Gutenberg #23428",
@@ -351,6 +359,14 @@
   "shelf": "hippolytus",
   "title": "The Refutation of All Heresies"
  },
+ "hippolytus-2": {
+  "bytes": 518107,
+  "edition": "Hippolytus of Rome, c. 225 · tr. F. Legge, 1921 · vol. 2 · Gutenberg #65478",
+  "gutenberg": 67116,
+  "robust": "whole",
+  "shelf": "hippolytus",
+  "title": "The Refutation of All Heresies, 2"
+ },
  "hitt": {
   "bytes": 215454,
   "edition": "Parker Hitt, 1916 · Gutenberg #48871",
@@ -383,6 +399,14 @@
   "robust": "whole",
   "shelf": "isis",
   "title": "Isis Unveiled"
+ },
+ "isis-2": {
+  "bytes": 2310415,
+  "edition": "H. P. Blavatsky, 1877, vol. 1 · vol. 2 · Gutenberg #68705",
+  "gutenberg": 75871,
+  "robust": "whole",
+  "shelf": "isis",
+  "title": "Isis Unveiled, 2"
  },
  "james": {
   "bytes": 1151317,
@@ -475,6 +499,14 @@
   "shelf": "kybalion",
   "title": "The Kybalion"
  },
+ "lavoisier": {
+  "bytes": 724696,
+  "edition": "Antoine Lavoisier, 1789 · tr. Robert Kerr, 1790 · Gutenberg #30775",
+  "gutenberg": 30775,
+  "robust": "whole",
+  "shelf": "lavoisier",
+  "title": "Elements of Chemistry"
+ },
  "legge": {
   "bytes": 643516,
   "edition": "Francis Legge, 1915 · vol. 2 · Gutenberg #71384",
@@ -482,6 +514,14 @@
   "robust": "whole",
   "shelf": "legge",
   "title": "Forerunners and Rivals of Christianity"
+ },
+ "legge-2": {
+  "bytes": 1227852,
+  "edition": "Francis Legge, 1915 · vol. 2 · Gutenberg #71384",
+  "gutenberg": 71647,
+  "robust": "whole",
+  "shelf": "legge",
+  "title": "Forerunners and Rivals of Christianity, 2"
  },
  "levi": {
   "bytes": 1100654,
@@ -528,6 +568,22 @@
   "robust": "whole",
   "shelf": "manifesto",
   "title": "The Communist Manifesto"
+ },
+ "mendeleev": {
+  "bytes": 2414542,
+  "edition": "Dmitri Mendeleev, 1868–71 · sixth edition, tr. George Kamensky, ed. T. A. Lawson, 1897 · vol. 2 · Gutenberg #51326",
+  "gutenberg": 51326,
+  "robust": "whole",
+  "shelf": "mendeleev",
+  "title": "The Principles of Chemistry"
+ },
+ "mendeleev-2": {
+  "bytes": 2087044,
+  "edition": "Dmitri Mendeleev, 1868–71 · sixth edition, tr. George Kamensky, ed. T. A. Lawson, 1897 · vol. 2 · Gutenberg #51326",
+  "gutenberg": 54210,
+  "robust": "whole",
+  "shelf": "mendeleev",
+  "title": "The Principles of Chemistry, 2"
  },
  "mentor": {
   "bytes": 3787,
@@ -595,6 +651,14 @@
   "robust": "whole",
   "shelf": "paine",
   "title": "Common Sense"
+ },
+ "paine-2": {
+  "bytes": 427921,
+  "edition": "Thomas Paine, 1776 · The Age of Reason, 1794 · Gutenberg #147",
+  "gutenberg": 3743,
+  "robust": "whole",
+  "shelf": "paine",
+  "title": "Common Sense, 2"
  },
  "pearl": {
   "archive": "hymnoftherobe10meaduoft",
@@ -708,6 +772,30 @@
   "robust": "whole",
   "shelf": "secret",
   "title": "The Secret Doctrine"
+ },
+ "secret-2": {
+  "bytes": 2406753,
+  "edition": "H. P. Blavatsky, 1888, vol. 1 · 2, 3, 4 · Gutenberg #54824",
+  "gutenberg": 54488,
+  "robust": "whole",
+  "shelf": "secret",
+  "title": "The Secret Doctrine, 2"
+ },
+ "secret-3": {
+  "bytes": 1549211,
+  "edition": "H. P. Blavatsky, 1888, vol. 1 · 2, 3, 4 · Gutenberg #54824",
+  "gutenberg": 56880,
+  "robust": "whole",
+  "shelf": "secret",
+  "title": "The Secret Doctrine, 3"
+ },
+ "secret-4": {
+  "bytes": 1853147,
+  "edition": "H. P. Blavatsky, 1888, vol. 1 · 2, 3, 4 · Gutenberg #54824",
+  "gutenberg": 61626,
+  "robust": "whole",
+  "shelf": "secret",
+  "title": "The Secret Doctrine, 4"
  },
  "sendivogius": {
   "bytes": 538178,

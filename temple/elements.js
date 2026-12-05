@@ -315,7 +315,7 @@
         if (e.sym === "Hg") ties.push("Mercury is also the second of Paracelsus's three principles, the spirit; salt, the third, is not an element but sodium and chlorine.");
         if (SKY_NAMED[e.sym]) ties.push("Named for " + SKY_NAMED[e.sym] + ".");
         if (e.sym === "C") ties.push("August Kekulé said in 1890 that he had found the shape of benzene, six carbons in a ring, by dozing before the fire and seeing a snake seize its own tail: <a href=\"/temple/ouroboros/\">the ouroboros</a>.");
-        if (EKA[e.sym]) ties.push("Mendeleev left its place empty in 1869 and in 1871 described it as " + EKA[e.sym][0] + ", with a weight of about " + EKA[e.sym][1] + "; it was found in " + EKA[e.sym][2] + " and fitted. Drag the year back to see the gap.");
+        if (EKA[e.sym]) ties.push("Mendeleev left its place empty in 1869 and in 1871 described it as " + EKA[e.sym][0] + ", with a weight of about " + EKA[e.sym][1] + "; it was found in " + EKA[e.sym][2] + " and fitted. Drag the year back to see the gap. His own account is in <a href=\"/temple/#lib-mendeleev\">The Principles of Chemistry</a>, on the shelf.");
         if (NEWLANDS[e.sym]) { var nl = NEWLANDS[e.sym]; ties.push("In Newlands' octaves of 1865 it is " + SOLFA[nl.step] + " of the " + ["first", "second", "third", "fourth", "fifth"][nl.octave - 1] + " octave: <a href=\"/temple/neck/#key=C&amp;scale=major&amp;note=" + NOTE[nl.step] + "\">" + NOTE[nl.step] + " on the neck</a>."); }
         if (LINES[e.sym]) ties.push("Its light, " + LINES[e.sym].map(function (l) { return l.toFixed(2) + " nm"; }).join(", ") + ", dropped " + spectrum(e.sym).octaves + " octaves until it can be heard: " + spectrum(e.sym).names.join(" ") + ". <button type=\"button\" id=\"el-hear\">hear it</button> <a href=\"" + spectrum(e.sym).link + "\">the chord on the neck</a>.");
         cellOut.innerHTML = out.join("") + (ties.length ? "<br>" + ties.join(" ") : "");
@@ -596,7 +596,8 @@
         atomCanvas.addEventListener("pointerdown", function (ev) { if (S.view !== "cloud") return; drag = { x: ev.clientX, y: ev.clientY, yaw: yaw, pitch: pitch }; atomCanvas.setPointerCapture(ev.pointerId); });
         atomCanvas.addEventListener("pointermove", function (ev) { if (!drag) return; yaw = drag.yaw + (ev.clientX - drag.x) * 0.01; pitch = Math.max(-1.5, Math.min(1.5, drag.pitch + (ev.clientY - drag.y) * 0.01)); drawAtom(); });
         atomCanvas.addEventListener("pointerup", function () { drag = null; });
-        atomCanvas.addEventListener("wheel", function (ev) { if (S.view !== "cloud") return; ev.preventDefault(); setZoom(S.zoom * Math.exp(-ev.deltaY * 0.0015)); }, { passive: false });
+        // the wheel zooms the cloud, but at either end of the zoom it is the page's again, so the page is never stuck under the pointer
+        atomCanvas.addEventListener("wheel", function (ev) { if (S.view !== "cloud") return; var z = clampZoom(S.zoom * Math.exp(-ev.deltaY * 0.0015)); if (z === S.zoom) return; ev.preventDefault(); setZoom(z); }, { passive: false });
         atomCanvas.addEventListener("pointercancel", function () { drag = null; });
     }
     window.addEventListener("hashchange", function () { if (fromHash()) { cloud = null; refresh(true); } });
