@@ -31,6 +31,11 @@
     var homeButton = document.getElementById("probe-home");
     var newButton = document.getElementById("probe-new");
     var statusOut = document.getElementById("probe-status");
+    var fullButton = document.getElementById("probe-full");
+    var unfillButton = document.getElementById("probe-unfill");
+    var padSleep = document.getElementById("probe-pad-sleep");
+    var padScan = document.getElementById("probe-pad-scan");
+    var padHome = document.getElementById("probe-pad-home");
     var REDUCED = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     var MONO = 'Menlo, Consolas, "DejaVu Sans Mono", monospace';
 
@@ -581,7 +586,10 @@
     var yaw = 0, pitch = 0, aimYaw = null, aimPitch = 0, aimWait = 0;
     var KEY = "probe-voyage";
 
+    var recent = [];        // the last lines of the log, for the canvas to show when it is the whole screen
     function log(text, cls) {
+        recent.push({ text: text, cls: cls || "", at: performance.now() });
+        if (recent.length > 3) recent.shift();
         if (!logEl) return;
         var li = document.createElement("li"), stamp = document.createElement("span");
         stamp.className = "met"; stamp.textContent = met(t);
@@ -611,7 +619,7 @@
     }
     function launch() {
         t = 0; asleep = false; cur = 0; muse = 0; museIn = 14; charted = 0; portrait = false; trip = 0; tripLeft = 0; tripWait = 0;
-        way = []; if (logEl) logEl.textContent = "";
+        way = []; recent = []; if (logEl) logEl.textContent = "";
         yaw = REDUCED ? 0 : Math.PI; pitch = 0; aimYaw = REDUCED ? null : 0; aimPitch = 0; aimWait = 3;   // a last look at home, then about face
         log("upload complete. the meat stayed home. no hard feelings.");
         log("launch good. one mind, one dish, one plaque. heading: out.");
@@ -646,7 +654,11 @@
             museIn = 10 + Math.random() * 10;
             save();
         }
+        sleepLabel();
+    }
+    function sleepLabel() {
         if (sleepButton) { sleepButton.setAttribute("aria-pressed", asleep ? "true" : "false"); sleepButton.textContent = asleep ? "wake" : "sleep"; }
+        if (padSleep) padSleep.textContent = asleep ? "wake" : "sleep";
     }
     var EMPTY = ["dust.", "hydrogen, thinly.", "a great deal of room.", "one atom. it was not interested.", "the same nothing as yesterday, further on."], lastScan = 0;
     function scan() {
@@ -928,19 +940,43 @@
 
         // the hud
         var amber = "rgba(255,176,0,0.85)", pad = fs * 1.1, deg = ((yaw * 180 / Math.PI) % 360 + 360) % 360, pd = Math.round(pitch * 180 / Math.PI);
+        var full = isFull(), rx = W - pad - (full ? 56 * DPR : 0);   // full screen has a button in that corner
         var far = trip > 0.5;       // the instruments, doing their best
         if (far) amber = "hsl(" + Math.floor((now * 40) % 360) + ",100%,70%)";
         text(far ? "MET now" : "MET " + met(t), pad, pad, "left", amber, fs);
         text(far ? "OUT very" : "OUT " + lightYears(t) + " ly", pad, pad + fs * 1.4, "left", amber, fs);
-        text(asleep ? "ASLEEP" : far ? "AWAKE extremely" : "AWAKE", W - pad, pad, "right", asleep ? "rgba(150,190,255,0.9)" : amber, fs);
-        text(far ? "LOGGED all of it" : "LOGGED " + Math.min(charted, CHARTED + 1) + "/" + (CHARTED + 1), W - pad, pad + fs * 1.4, "right", amber, fs);
+        text(asleep ? "ASLEEP" : far ? "AWAKE extremely" : "AWAKE", rx, pad, "right", asleep ? "rgba(150,190,255,0.9)" : amber, fs);
+        text(far ? "LOGGED all of it" : "LOGGED " + Math.min(charted, CHARTED + 1) + "/" + (CHARTED + 1), rx, pad + fs * 1.4, "right", amber, fs);
         text("HDG " + ("00" + Math.round(deg) % 360).slice(-3) + " " + (pd < 0 ? "-" : "+") + ("0" + Math.abs(pd)).slice(-2), pad, H - pad, "left", "rgba(255,176,0,0.55)", fs * 0.85);
         text("VOID " + seed, W - pad, H - pad, "right", "rgba(255,176,0,0.55)", fs * 0.85);
-        if (asleep) text("asleep. the probe will wake you.", W / 2, H - pad * 2.4, "center", "rgba(150,190,255,0.9)", fs);
+        if (asleep) text("asleep. the probe will wake you.", W / 2, full ? H / 2 + fs * 4 : H - pad * 2.4, "center", "rgba(150,190,255,0.9)", fs);
         else {      // the boresight
             ctx.strokeStyle = "rgba(255,176,0,0.35)"; ctx.lineWidth = thin; k = fs * 0.6;
             ctx.beginPath(); ctx.moveTo(W / 2 - k * 2, H / 2); ctx.lineTo(W / 2 - k, H / 2); ctx.moveTo(W / 2 + k, H / 2); ctx.lineTo(W / 2 + k * 2, H / 2);
             ctx.moveTo(W / 2, H / 2 - k * 2); ctx.lineTo(W / 2, H / 2 - k); ctx.moveTo(W / 2, H / 2 + k); ctx.lineTo(W / 2, H / 2 + k * 2); ctx.stroke();
+        }
+        // The log is under the stage, and the stage is now the whole screen: so
+        // its last lines are written here, above the pads, the newest lowest,
+        // each fading a while after it was said.
+        if (full && recent.length) {
+            var ms = performance.now(), lines = [], cs = fs * 0.9, maxW = Math.min(W - pad * 2, cs * 46), j, words, line, age, al;
+            ctx.font = cs + "px " + MONO;
+            for (i = 0; i < recent.length; i++) {
+                age = (ms - recent[i].at) / 1000; al = i === recent.length - 1 ? Math.max(0.4, 1 - Math.max(0, age - 14) / 6) : Math.max(0, 1 - Math.max(0, age - 10) / 5);
+                if (al <= 0) continue;
+                words = recent[i].text.split(" "); line = "";
+                for (j = 0; j < words.length; j++) {
+                    if (line && ctx.measureText(line + " " + words[j]).width > maxW) { lines.push([line, al, recent[i].cls]); line = words[j]; }
+                    else line = line ? line + " " + words[j] : words[j];
+                }
+                lines.push([line, al, recent[i].cls]);
+            }
+            y = H - 104 * DPR - (lines.length - 1) * cs * 1.35;
+            for (i = 0; i < lines.length; i++) {
+                ctx.globalAlpha = lines[i][1];
+                text(lines[i][0], W / 2, y + i * cs * 1.35, "center", lines[i][2] === "high" ? "#ff8be0" : lines[i][2] === "scan" ? "#7dffa8" : "#e6e6e6", cs);
+            }
+            ctx.globalAlpha = 1;
         }
     }
 
@@ -996,7 +1032,9 @@
         }
         if (ping > 0) ping = Math.max(0, ping - dt * 1.4);
         if (statusOut) statusOut.textContent = met(t) + " · " + lightYears(t) + " ly out" + (asleep ? " · asleep" : "") + (trip > 0.3 ? " · not dust" : "");
-        if (homeButton) { var hb = facingHome() ? "look ahead" : "look home"; if (homeButton.textContent !== hb) homeButton.textContent = hb; }
+        var hb = facingHome() ? "look ahead" : "look home";
+        if (homeButton && homeButton.textContent !== hb) homeButton.textContent = hb;
+        if (padHome && padHome.textContent !== hb.slice(5)) padHome.textContent = hb.slice(5);
     }
     var last = 0, running = false, sinceSave = 0;
     function frame(now) {
@@ -1041,6 +1079,7 @@
         if (k === "s") setSleep(!asleep);
         else if (k === "x") scan();
         else if (k === "h") lookHome();
+        else if (k === "f") fullscreen();
         else if (document.activeElement === canvas && k.indexOf("arrow") === 0) {
             aimYaw = null;
             if (k === "arrowleft") yaw -= 0.12; else if (k === "arrowright") yaw += 0.12;
@@ -1048,11 +1087,46 @@
             e.preventDefault();
         }
     });
+    // Fullscreen, or the nearest thing: iPhones have no Fullscreen API for
+    // anything but video (Safari and Chrome alike), so there the stage is
+    // pinned over the page instead, with a button to let it go. Either way
+    // the buttons and the log are left behind under it, so the stage has its
+    // own pads for sleep, scan and home, and the canvas writes the log's last
+    // lines itself.
+    function filled() { return stage.classList.contains("filled"); }
+    function isFull() { return filled() || document.fullscreenElement === stage || document.webkitFullscreenElement === stage; }
+    function fullLabel() {
+        var on = isFull();
+        if (unfillButton) unfillButton.hidden = !on;
+        if (fullButton) fullButton.setAttribute("aria-pressed", on ? "true" : "false");
+    }
+    function fill(on) {
+        stage.classList.toggle("filled", on);
+        document.body.classList.toggle("filled", on);
+        fullLabel();
+    }
+    function fullscreen() {
+        if (document.fullscreenElement) { document.exitFullscreen(); return; }
+        if (filled()) { fill(false); return; }
+        if (stage.requestFullscreen) {
+            var q = stage.requestFullscreen();
+            if (q && q.catch) q.catch(function () { fill(true); });
+            return;
+        }
+        fill(true);
+    }
+    if (fullButton) fullButton.addEventListener("click", fullscreen);
+    if (unfillButton) unfillButton.addEventListener("click", fullscreen);
+    document.addEventListener("fullscreenchange", fullLabel);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && filled()) fill(false); });
+    if (padSleep) padSleep.addEventListener("click", function () { setSleep(!asleep); });
+    if (padScan) padScan.addEventListener("click", scan);
+    if (padHome) padHome.addEventListener("click", lookHome);
     if (sleepButton) sleepButton.addEventListener("click", function () { setSleep(!asleep); });
     if (scanButton) scanButton.addEventListener("click", scan);
     if (homeButton) homeButton.addEventListener("click", lookHome);
     if (newButton) newButton.addEventListener("click", function () {
-        if (asleep) { asleep = false; if (sleepButton) { sleepButton.setAttribute("aria-pressed", "false"); sleepButton.textContent = "sleep"; } }
+        asleep = false; sleepLabel();
         launch();
     });
     document.addEventListener("visibilitychange", function () { run(!document.hidden); });

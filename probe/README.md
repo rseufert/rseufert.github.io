@@ -102,6 +102,13 @@ are facing or turning to); the arrow
 keys turn the head when the canvas has focus. The buttons do the same on a
 phone, where the window is 4:3.
 
+F, or the button, makes the stage the whole screen, the way the other toys
+do: the Fullscreen API where there is one, and where there is not (iPhones)
+the stage pinned over the page with a button to let it go. The buttons and
+the log are left behind under it, so the stage has three pads of its own
+(sleep, scan, home), and the canvas writes the log's last three lines
+itself, above the pads, each fading a while after it was said.
+
 ## Keeping
 
 The voyage (seed, `t`, what has been scanned, the place in the deck) is in

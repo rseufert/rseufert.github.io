@@ -17,6 +17,7 @@
     cursor: grab;
     outline: none;
 }
+.probe-page .stage:fullscreen { width: 100vw; height: 100vh; aspect-ratio: auto; }
 .probe-page canvas:active { cursor: grabbing; }
 .probe-page canvas:focus-visible { outline: 2px dashed var(--accent); outline-offset: -4px; }
 
@@ -75,3 +76,59 @@
     .probe-page .log { height: 12em; font-size: 12px; }
     .probe-page .status { display: block; margin: 4px 0 0; }
 }
+
+/* Fullscreen without the Fullscreen API (iPhones): the stage pinned over the page. */
+.probe-page .stage.filled {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    aspect-ratio: auto;
+}
+body.filled { overflow: hidden; }
+.probe-page .unfill {
+    position: absolute;
+    top: max(10px, env(safe-area-inset-top));
+    right: 10px;
+    z-index: 3;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    font: 22px/38px var(--mono);
+    color: #fff;
+    background: rgba(0, 0, 0, 0.6);
+    border: 1px solid #fff;
+    border-radius: 0;
+    cursor: pointer;
+}
+.probe-page .unfill[hidden] { display: none; }
+/* The pads: sleep, scan and home, on the stage itself, since full screen leaves the buttons behind. */
+.probe-page .pads { display: none; }
+.probe-page .stage:fullscreen .pads, .probe-page .stage.filled .pads {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: max(34px, calc(env(safe-area-inset-bottom) + 20px));
+    margin: 0;
+    z-index: 2;
+    pointer-events: none;
+}
+.probe-page .pads button {
+    pointer-events: auto;
+    min-width: 78px;
+    height: 44px;
+    padding: 0 14px;
+    font: 14px var(--mono);
+    color: #ffb000;
+    background: rgba(0, 0, 0, 0.55);
+    border: 1px solid rgba(255, 176, 0, 0.6);
+    border-radius: 0;
+    cursor: pointer;
+}
+.probe-page .pads button:active { background: rgba(255, 176, 0, 0.25); }
