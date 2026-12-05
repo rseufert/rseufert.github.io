@@ -42,6 +42,8 @@
     var padHome = document.getElementById("probe-pad-home");
     var soundButton = document.getElementById("probe-sound");
     var padSound = document.getElementById("probe-pad-sound");
+    var trackButton = document.getElementById("probe-track");
+    var padTrack = document.getElementById("probe-pad-track");
     var REDUCED = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     var MONO = 'Menlo, Consolas, "DejaVu Sans Mono", monospace';
 
@@ -658,7 +660,11 @@
     // and then one high note on its own. The key and the scale come from the
     // seed, so the day has a sound as well as a sky. Asleep, the filter opens
     // and the ship is louder; in a trip the notes bend and the echoes pile up.
-    function makeAudio() {
+    // That is the first track of five. The others are further down: a lo-fi
+    // one, a prog one, a dark one and a primal one, each written the same way,
+    // a step at a time against the context's clock, and played in turn.
+    var TRACK_NAMES = ["drift", "lo-fi", "prog", "dark", "primal"], LENGTH = 210;     // a track has three and a half minutes
+    function makeAudio(first, onTrack) {
         var AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return null;
         var ac = new AC();
@@ -697,86 +703,238 @@
         var swell = ac.createOscillator(), swellBy = ac.createGain(); swell.frequency.value = 0.07; swellBy.gain.value = 0.07;
         swell.connect(swellBy); swellBy.connect(hum.gain); swell.start();
 
-        // the music
-        var bus = gain(0.75, master), wet = gain(0.6, master);
+        // the music: a bus that echoes, and a dry one for drums
+        var bus = gain(0.75, master), wet = gain(0.6, master), drums = gain(0.7, master);
         var delay = ac.createDelay(2); delay.delayTime.value = 0.61;
         var dark = filter("lowpass", 1700, 0.5, wet), back = gain(0.5, delay);
         bus.connect(delay); delay.connect(dark); dark.connect(back);
         var bend = ac.createOscillator(), bendBy = ac.createGain(); bend.frequency.value = 0.19; bendBy.gain.value = 4; bend.connect(bendBy); bend.start();
         var ROOT = 110 * Math.pow(2, Math.floor(rand() * 7) / 12);
-        var SCALE = pick([[0, 2, 4, 7, 9], [0, 2, 5, 7, 9], [0, 3, 5, 7, 10], [0, 2, 4, 6, 7, 9, 11], [0, 2, 3, 5, 7, 9, 10]], rand);
-        function hz(deg, oct) { var n = SCALE.length; return ROOT * Math.pow(2, (SCALE[deg % n] + 12 * (oct + Math.floor(deg / n))) / 12); }
-        function note(f, at, len, vol, attack) {
-            var g = ac.createGain(), lp = filter("lowpass", Math.min(2400, f * 4), 0.4, bus), i, o;
+        // Where the playing track's notes go: a new pair of gains for each track,
+        // so the one before can fade out under it with its long notes still sounding.
+        var grp = null;
+        function group(cut) {
+            var mel = ac.createGain(), per = ac.createGain(), t = ac.currentTime;
+            mel.connect(filter("lowpass", cut, 0.3, bus)); per.connect(drums);
+            mel.gain.value = 0; per.gain.value = 0;
+            mel.gain.setTargetAtTime(1, t, 0.5); per.gain.setTargetAtTime(1, t, 0.5);
+            return { mel: mel, per: per };
+        }
+        function hzOf(scale, deg, oct) {
+            var n = scale.length, d = ((deg % n) + n) % n;
+            return ROOT * Math.pow(2, (scale[d] + 12 * (oct + Math.floor(deg / n))) / 12);
+        }
+        // a long soft note: two oscillators a few cents apart, in slowly and out slowly
+        function pad(to, f, at, len, vol, attack, types) {
+            var g = ac.createGain(), i, o;
             g.gain.value = 0; g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + attack);
-            g.gain.setValueAtTime(vol, at + len * 0.5); g.gain.linearRampToValueAtTime(0, at + len);
-            g.connect(lp);
+            g.gain.setValueAtTime(vol, at + Math.max(attack, len * 0.5)); g.gain.linearRampToValueAtTime(0, at + len);
+            g.connect(to);
             for (i = 0; i < 2; i++) {
-                o = ac.createOscillator(); o.type = i ? "triangle" : "sine"; o.frequency.value = f; o.detune.value = i ? 5 : -4;
+                o = ac.createOscillator(); o.type = types ? types[i] : i ? "triangle" : "sine"; o.frequency.value = f; o.detune.value = i ? 5 : -4;
                 bendBy.connect(o.detune); o.connect(g); o.start(at); o.stop(at + len + 0.1);
             }
         }
-        var next = 0, on = false, was = { asleep: null, trip: -1 };
-        function chord(at) {
-            var base = Math.floor(rand() * SCALE.length), len = 14 + rand() * 7;
-            note(hz(base, 0), at, len, 0.11, len * 0.4);
-            note(hz(base + 2, rand() < 0.5 ? 0 : 1), at + 1 + rand() * 3, len, 0.08, len * 0.4);
-            note(hz(base + 4, 1), at + 2 + rand() * 4, len * 0.9, 0.06, len * 0.35);
-            if (rand() < 0.45) note(hz(Math.floor(rand() * SCALE.length), 3), at + 4 + rand() * 6, 3.5, 0.03, 0.03);
-            return 10 + rand() * 6;
+        // a struck one: in at once, dying away, its filter closing as it goes
+        function pluck(to, type, f, at, len, vol, cut) {
+            var o = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter();
+            o.type = type; o.frequency.value = f; bendBy.connect(o.detune);
+            lp.type = "lowpass"; lp.Q.value = 1; lp.frequency.setValueAtTime(cut * 3, at); lp.frequency.exponentialRampToValueAtTime(cut, at + len * 0.5);
+            g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+            o.connect(lp); lp.connect(g); g.connect(to); o.start(at); o.stop(at + len + 0.05);
+        }
+        // a drum: a sine falling in pitch
+        function thump(to, at, f0, f1, len, vol) {
+            var o = ac.createOscillator(), g = ac.createGain();
+            o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + len * 0.6);
+            g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+            o.connect(g); g.connect(to); o.start(at); o.stop(at + len + 0.05);
+        }
+        // noise through a filter: a snare, a hat, a shaker, a crackle; or, slow, a swell
+        function hiss(to, at, type, f, q, len, vol, slow) {
+            var n = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+            n.buffer = white.buffer; n.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+            if (slow) { g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + len * 0.5); g.gain.linearRampToValueAtTime(0, at + len); }
+            else { g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.0001, at + len); }
+            n.connect(fl); fl.connect(g); g.connect(to); n.start(at, Math.random() * 2); n.stop(at + len + 0.05);
+        }
+        function euclid(k, n, rot) { var e = [], i; for (i = 0; i < n; i++) e.push(((i + rot) * k) % n < k); return e; }
+
+        // The playlist. Each track is a few settings (how dark the echo, how much
+        // of it, how the notes bend, how loud the ship) and a maker, which is given
+        // a random of its own and returns the track: a function that writes the
+        // next step of the music at a given time and says how long until the one
+        // after. The random is seeded by the day and the track, so each track is
+        // the same tune all day, from the top each time it comes round.
+        var TRACKS = [
+            // drift: three long notes at a time, no pulse
+            { name: "drift", cut: 2400, fb: 0.5, tone: 1700, bend: 4, rate: 0.19, ship: 0.8, make: function (r) {
+                var SC = pick([[0, 2, 4, 7, 9], [0, 2, 5, 7, 9], [0, 3, 5, 7, 10], [0, 2, 4, 6, 7, 9, 11], [0, 2, 3, 5, 7, 9, 10]], r);
+                return function (at) {
+                    var base = Math.floor(r() * SC.length), len = 14 + r() * 7;
+                    pad(grp.mel, hzOf(SC, base, 0), at, len, 0.11, len * 0.4);
+                    pad(grp.mel, hzOf(SC, base + 2, r() < 0.5 ? 0 : 1), at + 1 + r() * 3, len, 0.08, len * 0.4);
+                    pad(grp.mel, hzOf(SC, base + 4, 1), at + 2 + r() * 4, len * 0.9, 0.06, len * 0.35);
+                    if (r() < 0.45) pad(grp.mel, hzOf(SC, Math.floor(r() * SC.length), 3), at + 4 + r() * 6, 3.5, 0.03, 0.03);
+                    return 10 + r() * 6;
+                };
+            } },
+            // lo-fi: four chords round and round on a soft keyboard, a lazy swung beat, a worn record
+            { name: "lo-fi", cut: 1500, fb: 0.35, tone: 1200, bend: 10, rate: 0.31, ship: 0.55, make: function (r) {
+                var SC = pick([[0, 2, 4, 5, 7, 9, 11], [0, 2, 3, 5, 7, 9, 10]], r), PROG = pick([[1, 4, 0, 5], [0, 5, 1, 4], [3, 4, 2, 5], [5, 3, 0, 4]], r);
+                var six = 60 / (68 + Math.floor(r() * 10)) / 4, i = 0;
+                return function (at) {
+                    var st = i % 16, bar = Math.floor(i / 16), deg = PROG[bar % 4], t = at + (st % 2 ? six * 0.24 : 0), k;
+                    if (st === 0 || (st === 10 && r() < 0.5)) {
+                        for (k = 0; k < 4; k++) pluck(grp.mel, "triangle", hzOf(SC, deg + k * 2, 1), t + k * 0.03, 2.6, st ? 0.065 : 0.1, 800);
+                        pluck(grp.per, "sine", hzOf(SC, deg, -1), t, 1.1, 0.2, 260);
+                    }
+                    if (st === 0 || st === 10 || (st === 7 && r() < 0.3)) thump(grp.per, t, 115, 42, 0.3, 0.42);
+                    if (st === 4 || st === 12) { hiss(grp.per, t, "bandpass", 1700, 0.8, 0.17, 0.18); thump(grp.per, t, 210, 150, 0.09, 0.07); }
+                    if (st % 2 === 0) hiss(grp.per, t, "highpass", 7000, 0.5, 0.045, st % 4 === 2 ? 0.055 : 0.035);
+                    else if (r() < 0.25) hiss(grp.per, t, "highpass", 7000, 0.5, 0.03, 0.014);
+                    if (r() < 0.3) hiss(grp.per, t + r() * six, "highpass", 3200, 0.5, 0.007, 0.03);
+                    if (bar % 2 === 1 && st % 2 === 0 && r() < 0.35) pluck(grp.mel, "sine", hzOf(SC, deg + pick([0, 2, 4, 6, 7, 9], r), 2), t, 0.9, 0.075, 1300);
+                    i++; return six;
+                };
+            } },
+            // prog: an arpeggio in seven, with bars of five and nine thrown in, a bass on the accents and a slow chord behind
+            { name: "prog", cut: 3200, fb: 0.42, tone: 2200, bend: 3, rate: 0.19, ship: 0.5, make: function (r) {
+                var SC = pick([[0, 2, 3, 5, 7, 9, 10], [0, 2, 4, 5, 7, 9, 10], [0, 2, 4, 6, 7, 9, 11]], r), BARS = [7, 7, 7, 7, 5, 5, 7, 9];
+                var CH = [], ARP = shuffle([0, 2, 4, 7, 9, 4, 2, 7, 11], r), q;
+                for (q = 0; q < 8; q++) CH.push(pick([0, 5, 3, 4, 1, 6], r));
+                var eighth = 60 / (128 + Math.floor(r() * 14)) / 2, bar = 0, pos = 0;
+                return function (at) {
+                    var n = BARS[bar % 8], deg = CH[bar % 8];
+                    var accent = n === 5 ? (pos === 0 || pos === 3) : (pos % 2 === 0 && pos < (n === 9 ? 8 : 6));
+                    pluck(grp.mel, "sawtooth", hzOf(SC, deg + ARP[(pos + bar * 3) % ARP.length], 1), at, eighth * 1.7, accent ? 0.08 : 0.052, accent ? 1900 : 1100);
+                    if (accent) { pluck(grp.per, "square", hzOf(SC, deg, -1), at, eighth * 1.9, 0.07, 380); thump(grp.per, at, 110, 44, 0.24, pos === 0 ? 0.42 : 0.26); }
+                    hiss(grp.per, at, "highpass", 8000, 0.5, 0.035, accent ? 0.05 : 0.028);
+                    if (pos === (n === 5 ? 3 : 4)) hiss(grp.per, at, "bandpass", 1900, 0.7, 0.14, 0.16);
+                    if (pos === 0 && bar % 2 === 0) [0, 2, 4].forEach(function (d) { pad(grp.mel, hzOf(SC, deg + d, 0), at, eighth * (n + BARS[(bar + 1) % 8]), 0.042, 0.4, ["sawtooth", "sawtooth"]); });
+                    if (bar % 8 >= 6 && pos % 2 === 0) pluck(grp.mel, "square", hzOf(SC, deg + pick([4, 6, 7, 9], r), 2), at, eighth * 2.4, 0.05, 1500);
+                    if (++pos >= n) { pos = 0; bar++; }
+                    return eighth;
+                };
+            } },
+            // dark: two low notes that do not get on, struck metal, wind, and now and then something like a heart
+            { name: "dark", cut: 1400, fb: 0.7, tone: 900, bend: 7, rate: 0.11, ship: 1.0, make: function (r) {
+                var SC = pick([[0, 1, 3, 5, 6, 8, 10], [0, 1, 3, 5, 7, 8, 10], [0, 1, 4, 5, 7, 8, 11]], r);
+                return function (at) {
+                    var len = 20 + r() * 12, k = r(), base, f;
+                    pad(grp.mel, hzOf(SC, 0, -1), at, len, 0.07, len * 0.45, ["sawtooth", "sawtooth"]);
+                    pad(grp.mel, hzOf(SC, pick([1, 4, 3], r), -1), at + 2 + r() * 4, len, 0.05, len * 0.45, ["sawtooth", "triangle"]);
+                    if (k < 0.7) { base = hzOf(SC, Math.floor(r() * 7), 1); [1, 2.76, 5.4, 8.93].forEach(function (m, j) { pluck(grp.mel, "sine", base * m, at + 5 + j * 0.01, 6 - j, 0.05 / (j + 1), 6000); }); }
+                    if (k > 0.35) hiss(grp.mel, at + 7 + r() * 5, "bandpass", 300 + r() * 500, 3, 7, 0.07, true);
+                    if (r() < 0.6) { f = at + 9 + r() * 6; thump(grp.per, f, 52, 34, 1.4, 0.4); thump(grp.per, f + 0.42, 48, 32, 1.6, 0.3); }
+                    return 11 + r() * 6;
+                };
+            } },
+            // primal: three drums in twelve, each on its own count, a shaker, sticks, a drone on a fifth, and a call
+            { name: "primal", cut: 2000, fb: 0.3, tone: 1500, bend: 12, rate: 4.6, ship: 0.6, make: function (r) {
+                var SC = [0, 3, 5, 7, 10], step = 60 / (60 + Math.floor(r() * 12)) / 3, i = 0, P = null;
+                return function (at) {
+                    var st = i % 12, bar = Math.floor(i / 12), n, k;
+                    if (st === 0 && bar % 8 === 0) P = [5, 4, 7, 3].map(function (c) { return euclid(c, 12, Math.floor(r() * 12)); });
+                    if (st === 0 && bar % 4 === 0) { pad(grp.mel, ROOT / 2, at, step * 50, 0.06, 2, ["sawtooth", "sawtooth"]); pad(grp.mel, ROOT * 0.75, at, step * 50, 0.04, 2, ["sawtooth", "triangle"]); }
+                    if (st === 0 || P[0][st]) thump(grp.per, at, 95, 50, 0.38, st === 0 ? 0.5 : 0.34);
+                    if (P[1][st]) thump(grp.per, at, 150, 105, 0.22, 0.24);
+                    if (P[2][st]) thump(grp.per, at, 240, 180, 0.13, 0.13 + r() * 0.06);
+                    if (P[3][st]) hiss(grp.per, at, "bandpass", 2400, 2, 0.05, 0.16);
+                    hiss(grp.per, at, "highpass", 5000, 0.5, 0.05, st % 3 === 0 ? 0.055 : 0.025);
+                    if (st === 0 && bar % 4 === 2 && r() < 0.75) {
+                        n = 3 + Math.floor(r() * 3);
+                        for (k = 0; k < n; k++) pad(grp.mel, hzOf(SC, Math.floor(r() * 6), 2), at + k * step * 3, step * 3.4, 0.085, 0.12, ["sine", "triangle"]);
+                    }
+                    i++; return step;
+                };
+            } }
+        ];
+        var cur = -1, now = TRACKS[0], stepFn = null, next = 0, endAt = 0, on = false, was = { asleep: null, trip: -1 };
+        function play(i) {
+            var t = ac.currentTime, old = grp;
+            cur = ((i % TRACKS.length) + TRACKS.length) % TRACKS.length; now = TRACKS[cur];
+            if (old) { old.mel.gain.setTargetAtTime(0, t, 0.5); old.per.gain.setTargetAtTime(0, t, 0.12); }
+            grp = group(now.cut);
+            stepFn = now.make(mulberry32(seed ^ (0x7AC0 + cur * 977)));
+            next = t + (old ? 0.9 : 0.2); endAt = t + LENGTH;
+            dark.frequency.setTargetAtTime(now.tone, t, 0.5); was.asleep = null; was.trip = -1;
         }
         return {
-            ac: ac, master: master, key: ROOT, scale: SCALE,
+            ac: ac, master: master, key: ROOT, play: play,
+            track: function () { return cur; },
             on: function () {
                 on = true;
                 try { var r = ac.resume(); if (r && r.catch) r.catch(function () { /* the next touch */ }); } catch (e) { /* the next touch */ }
                 master.gain.setTargetAtTime(0.6, ac.currentTime, 1.2);
             },
             off: function () { on = false; master.gain.setTargetAtTime(0, ac.currentTime, 0.25); },
-            // once a frame: the next notes when they are due, and the ship following what the probe is doing
+            // once a frame: the next of the music when it is due, the next track when
+            // this one has had its time, and the ship following what the probe is doing
             tick: function (asleep, trip) {
-                var t = ac.currentTime;
+                var t = ac.currentTime, guard = 0;
                 if (!on || ac.state !== "running") return;
-                if (t >= next) next = t + chord(t + 0.1);
+                if (cur < 0) play(first);
+                else if (t >= endAt) { play(cur + 1); if (onTrack) onTrack(cur); }
+                if (next < t - 1) next = t + 0.1;           // back from a hidden tab: the gap is not played
+                while (next < t + 0.3 && guard++ < 48) next += stepFn(Math.max(next, t + 0.03));
                 if (asleep !== was.asleep) {
                     was.asleep = asleep;
                     low.frequency.setTargetAtTime(asleep ? 420 : 170, t, 0.9);
-                    hum.gain.setTargetAtTime(asleep ? 1.0 : 0.8, t, 0.9);
+                    hum.gain.setTargetAtTime(now.ship * (asleep ? 1.25 : 1), t, 0.9);
                     bus.gain.setTargetAtTime(asleep ? 0.45 : 0.75, t, 0.9);
+                    drums.gain.setTargetAtTime(asleep ? 0.4 : 0.7, t, 0.9);
                 }
                 if (Math.abs(trip - was.trip) > 0.03) {
                     was.trip = trip;
-                    bendBy.gain.setTargetAtTime(4 + 55 * trip, t, 0.3);
-                    back.gain.setTargetAtTime(0.5 + 0.28 * trip, t, 0.3);
-                    bend.frequency.setTargetAtTime(0.19 + 0.5 * trip, t, 0.3);
+                    bendBy.gain.setTargetAtTime(now.bend + 55 * trip, t, 0.3);
+                    back.gain.setTargetAtTime(Math.min(0.82, now.fb + 0.28 * trip), t, 0.3);
+                    bend.frequency.setTargetAtTime(now.rate + 0.5 * trip, t, 0.3);
                 }
             },
             // a scan: two quick high notes, and the delay does the rest
             ping: function () {
                 if (!on) return;
-                var t = ac.currentTime;
-                note(hz(0, 3), t, 0.7, 0.07, 0.01); note(hz(2, 3), t + 0.11, 0.9, 0.05, 0.01);
+                var t = ac.currentTime, SC = [0, 2, 4, 7, 9];
+                pad(bus, hzOf(SC, 0, 3), t, 0.7, 0.07, 0.01); pad(bus, hzOf(SC, 2, 3), t + 0.11, 0.9, 0.05, 0.01);
             },
             // waking: three notes up
             chime: function () {
                 if (!on) return;
-                var t = ac.currentTime;
-                note(hz(0, 2), t, 2.4, 0.06, 0.05); note(hz(2, 2), t + 0.35, 2.4, 0.05, 0.05); note(hz(4, 2), t + 0.7, 3, 0.05, 0.05);
+                var t = ac.currentTime, SC = [0, 2, 4, 7, 9];
+                pad(bus, hzOf(SC, 0, 2), t, 2.4, 0.06, 0.05); pad(bus, hzOf(SC, 2, 2), t + 0.35, 2.4, 0.05, 0.05); pad(bus, hzOf(SC, 4, 2), t + 0.7, 3, 0.05, 0.05);
             }
         };
     }
     // On unless it has been turned off, and the choice is kept. A browser will
     // not let a page make a sound until it has been touched, so it starts with
     // the first tap, key or button on the probe itself.
-    var audio = null, soundOn = true;
-    try { soundOn = localStorage.getItem("probe-sound") !== "off"; } catch (e) { /* on */ }
+    var audio = null, soundOn = true, track = 0;
+    try { soundOn = localStorage.getItem("probe-sound") !== "off"; track = (+localStorage.getItem("probe-track") || 0) % TRACK_NAMES.length; } catch (e) { /* on, from the top */ }
+    function trackLabel() {
+        if (trackButton) trackButton.textContent = "track: " + TRACK_NAMES[track];
+        if (padTrack) padTrack.textContent = TRACK_NAMES[track];
+    }
+    function setTrack(i) {
+        track = ((i % TRACK_NAMES.length) + TRACK_NAMES.length) % TRACK_NAMES.length;
+        try { localStorage.setItem("probe-track", String(track)); } catch (e) { /* a visit's worth */ }
+        trackLabel();
+        log("now playing: " + TRACK_NAMES[track] + ".", "hint");
+    }
+    // The track button: the next one, or, if it was silent, the sound back on where it was.
+    function nextTrack() {
+        if (!soundOn) { setSound(true); return; }
+        wakeAudio();
+        setTrack(track + 1);
+        if (audio) audio.play(track);
+    }
     function soundLabel() {
         if (soundButton) soundButton.setAttribute("aria-pressed", soundOn ? "true" : "false");
         if (padSound) padSound.textContent = soundOn ? "mute" : "sound";
     }
     function wakeAudio() {
         if (!soundOn) return;
-        if (!audio) audio = makeAudio();
+        if (!audio) audio = makeAudio(track, setTrack);
         if (audio) audio.on();
     }
     function setSound(v) {
@@ -1226,6 +1384,7 @@
         if (e.metaKey || e.ctrlKey || e.altKey || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (el && el.isContentEditable)) return;
         var k = (e.key || "").toLowerCase();
         if (k === "m") { setSound(!soundOn); return; }
+        if (k === "n") { nextTrack(); return; }
         if (k === "s" || k === "x" || k === "h" || k === "f") wakeAudio();
         if (k === "s") setSleep(!asleep);
         else if (k === "x") scan();
@@ -1271,7 +1430,9 @@
     [sleepButton, scanButton, homeButton, newButton, fullButton, padSleep, padScan, padHome].forEach(function (b) {
         if (b) b.addEventListener("click", wakeAudio);
     });
-    soundLabel();
+    if (trackButton) trackButton.addEventListener("click", nextTrack);
+    if (padTrack) padTrack.addEventListener("click", nextTrack);
+    soundLabel(); trackLabel();
     if (fullButton) fullButton.addEventListener("click", fullscreen);
     if (unfillButton) unfillButton.addEventListener("click", fullscreen);
     document.addEventListener("fullscreenchange", fullLabel);
@@ -1304,6 +1465,6 @@
         look: function (y, p) { aimYaw = null; yaw = y; pitch = p || 0; },
         sleep: setSleep, scan: scan,
         dose: function (sec) { dose({ sec: sec || 30, wait: 0 }); },
-        sound: setSound, audio: function () { return audio; }
+        sound: setSound, audio: function () { return audio; }, next: nextTrack
     };
 }());
