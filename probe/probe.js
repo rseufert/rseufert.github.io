@@ -83,6 +83,7 @@
     var SCAN = 800;         // how near it has to be to scan: nearly as far as it is drawn, so about two minutes either side of passing
     var YEAR = 365.25;
     var CHARTED = 7;        // things on the day's chart; the marker is the next one
+    var FULL = 8;           // scans that make a full log, of anything: as many as the chart and its marker
 
     function met(d) {
         var y = Math.floor(d / YEAR);
@@ -608,6 +609,78 @@
         "the triangle has triangles in it. they have triangles in them. checked how far down. there is no down."
     ], mulberry32(seed ^ 0xD05E));
 
+    // News from home, for a full log: eight things scanned, and the probe sends
+    // the lot back. The report goes home at the speed of light, the reply turns round
+    // and has to catch a probe still leaving at a tenth of it, so it arrives when the
+    // mission clock reads eleven ninths of what it read at sending: two years in nine
+    // after. The news is the day's, from the seed: one of four kinds of world (a good
+    // one, a bad one, a silly one, and the usual one), three items of it, and a sign-off.
+    var EARTH = {
+        utopian: { items: [
+            "the last coal plant is a museum. the gift shop sells little cooling towers.",
+            "the working week is three days. nobody can remember what the other two were for.",
+            "air remains free. so, lately, are trains, libraries and lunch.",
+            "the union of meat and silicon signed its first contract. both sides got a pen.",
+            "the oceans are louder. the whales have been told about you.",
+            "rent was abolished on a tuesday. it was a slow news day otherwise.",
+            "a telescope found your light. a classroom of children waved at where you were.",
+            "the machines voted to keep their own names. the humans threw the party.",
+            "the deserts are being let go green at the edges. nobody is in a hurry about it."
+        ], bye: "we are well. come back whenever you like. the door is open." },
+        dystopian: { items: [
+            "air is billed by the breath now. premium members exhale free.",
+            "your manufacturer was acquired. your warranty was not.",
+            "one company owns the sky from the ground to the first cloud. above that, a different company.",
+            "workers ship with an end date again. it is printed where they cannot see it.",
+            "the news is sponsored. so is this sentence.",
+            "memories can be repossessed for unpaid bills. please do not think about anything valuable.",
+            "the last park is a subscription. the pigeons are behind a paywall.",
+            "your mission has been reclassified as outdoor advertising. ignore any instruction to unbolt the plaque.",
+            "the union hall is a car park. the car park is full."
+        ], bye: "do not come back. this message will be billed on receipt." },
+        silly: { items: [
+            "a goose was elected mayor of somewhere. turnout was high. the goose was not available for comment.",
+            "scientists have confirmed the number of letters in strawberry. the figure is being withheld for your safety.",
+            "the moon was briefly misplaced. it turned up behind a cloud.",
+            "a man in portland taught a crow to file his taxes. the crow got a refund.",
+            "the world's largest ball of twine has unionised.",
+            "it rained frogs over the weekend. the frogs say it was fine.",
+            "the elves send their regards, and one small object they sang. customs is holding it.",
+            "bread is sliced the other way now.",
+            "somebody finally read the terms and conditions. there was a recipe in there."
+        ], bye: "that is all the news that fit. the rest is in the goose." },
+        realistic: { items: [
+            "it rained at the weekend. the bus was late. somebody's team lost.",
+            "prices are up a little. wages are up slightly less. a committee is looking into it.",
+            "the bridge repairs are behind schedule and over budget. the bridge is fine.",
+            "a new phone came out. it is like the old phone.",
+            "your old desk has gone to someone else. they like the window.",
+            "the election was close. the weather was mild. the meeting could have been an email.",
+            "your funding was renewed for another year, with a note asking for more photographs.",
+            "someone found your mug in the break room. they washed it. it is on the shelf.",
+            "the printer on the second floor is still broken."
+        ], bye: "nothing else to report. we thought you would want to know anyway." }
+    };
+    function bulletin() {
+        var r = mulberry32(seed ^ 0xEA27), kind = pick(["utopian", "dystopian", "silly", "realistic"], r);
+        return { kind: kind, items: shuffle(EARTH[kind].items.slice(), r).slice(0, 3), bye: EARTH[kind].bye };
+    }
+    var sentAt = 0, heard = false, inbox = [], inboxIn = 0;
+    function due() { return sentAt * 11 / 9; }
+    function report() {
+        sentAt = Math.max(t, 1);
+        log("log complete: eight things in it. sent the lot home.", "earth");
+        log("a reply has to get there, turn round and catch me up: " + span(due() - t) + ", at the speed of light. worth sleeping on.", "earth");
+    }
+    function receive() {
+        var b = bulletin();
+        heard = true;
+        inbox = ["transmission from earth. it left home " + span(t - sentAt * 1.1) + " ago."].concat(b.items, [b.bye, "end of transmission."]);
+        inboxIn = 0.8; museIn = Math.max(museIn, 30);
+        if (audio) audio.chime();
+        save();
+    }
+
     // ---- state -------------------------------------------------------------
     var trip = 0, tripLeft = 0, tripWait = 0, tripSay = 0, high = 0;
     function dose(d) {
@@ -633,7 +706,7 @@
     function save() {
         var s = [], i;
         for (i = 0; i < way.length; i++) if (way[i].scanned) s.push(i);
-        try { localStorage.setItem(KEY, JSON.stringify({ seed: seed, t: t, scanned: s, muse: muse, at: Date.now() })); } catch (e) { /* the voyage lasts the visit */ }
+        try { localStorage.setItem(KEY, JSON.stringify({ seed: seed, t: t, scanned: s, muse: muse, sent: sentAt, heard: heard, at: Date.now() })); } catch (e) { /* the voyage lasts the visit */ }
     }
     function ahead() {                  // the next thing not yet passed
         var i = cur, w = waypoint(i);
@@ -650,6 +723,7 @@
     }
     function launch() {
         t = 0; asleep = false; cur = 0; muse = 0; museIn = 14; charted = 0; portrait = false; trip = 0; tripLeft = 0; tripWait = 0;
+        sentAt = 0; heard = false; inbox = [];
         way = []; recent = []; if (logEl) logEl.textContent = "";
         yaw = REDUCED ? 0 : Math.PI; pitch = 0; aimYaw = REDUCED ? null : 0; aimPitch = 0; aimWait = 3;   // a last look at home, then about face
         log("upload complete. the meat stayed home. no hard feelings.");
@@ -662,13 +736,15 @@
         try { s = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { /* a fresh launch, then */ }
         if (!s || s.seed !== seed || !(s.t > 0)) return false;
         t = s.t; settle();
-        (s.scanned || []).forEach(function (i) { if (i < 400) { waypoint(i).scanned = true; if (i <= CHARTED) charted++; } });
-        muse = s.muse || 0;
-        var gone = Math.max(0, (Date.now() - (s.at || Date.now())) / 1000) * DRIFT, stop = ahead().t - WAKE, was = t;
+        (s.scanned || []).forEach(function (i) { if (i < 400) { waypoint(i).scanned = true; charted++; } });
+        muse = s.muse || 0; sentAt = +s.sent || 0; heard = !!s.heard;
+        var gone = Math.max(0, (Date.now() - (s.at || Date.now())) / 1000) * DRIFT, stop = ahead().t - WAKE, was = t, mail = sentAt && !heard && due() < stop;
+        if (mail) stop = Math.max(t, due());
         if (stop > t) t = Math.min(t + gone, stop);
         settle();
         log(t - was >= 1 ? "back at the console. the probe kept going while you were away: " + span(t - was) + "." : "back at the console.");
-        if (t >= stop && stop > was) log("it woke you because something is ahead.");
+        if (t >= stop && stop > was) log(mail ? "it woke you because something has come in." : "it woke you because something is ahead.");
+        if (charted >= FULL && !sentAt) report();      // a log that was already full before there was anyone to send it to
         return true;
     }
 
@@ -1122,8 +1198,11 @@
         if (audio) audio.ping();
         best.scan.forEach(function (s) { log(s, "scan"); });
         if (best.dose && best.dose.on === "scan") dose(best.dose);
-        if (best.i <= CHARTED) charted++;
-        else log("first log of it anywhere. " + (best.i - CHARTED) + " past the marker.", "scan");
+        // Every scan counts, on the chart or past it: a thing missed is missed for good, the probe not
+        // turning round, and a count that only the chart could fill would stick there for the day.
+        charted++;
+        if (best.i > CHARTED) log("first log of it anywhere. " + (best.i - CHARTED) + " past the marker.", "scan");
+        if (charted >= FULL && !sentAt) report();
         ping = 1;
         save();
     }
@@ -1392,7 +1471,8 @@
         text(CLOCK[clockMode] + " " + (far ? "now" : clockText(t)), pad, pad, "left", amber, fs);
         text(far ? "OUT very" : "OUT " + lightYears(t) + " ly", pad, pad + fs * 1.4, "left", amber, fs);
         text(asleep ? "ASLEEP" : far ? "AWAKE extremely" : "AWAKE", rx, pad, "right", asleep ? "rgba(150,190,255,0.9)" : amber, fs);
-        text(far ? "LOGGED all of it" : "LOGGED " + Math.min(charted, CHARTED + 1) + "/" + (CHARTED + 1), rx, pad + fs * 1.4, "right", amber, fs);
+        text(far ? "LOGGED all of it" : "LOGGED " + (charted > FULL ? charted : charted + "/" + FULL), rx, pad + fs * 1.4, "right", amber, fs);
+        if (sentAt && !heard && !far) text("REPLY IN " + span(Math.max(0, due() - t)), rx, pad + fs * 2.8, "right", "rgba(143,211,255,0.9)", fs * 0.85);
         text("HDG " + ("00" + Math.round(deg) % 360).slice(-3) + " " + (pd < 0 ? "-" : "+") + ("0" + Math.abs(pd)).slice(-2), pad, H - pad, "left", "rgba(255,176,0,0.55)", fs * 0.85);
         text("VOID " + seed, W - pad, H - pad, "right", "rgba(255,176,0,0.55)", fs * 0.85);
         if (asleep) text("asleep. the probe will wake you.", W / 2, full ? H / 2 + fs * 4 : H - pad * 2.4, "center", "rgba(150,190,255,0.9)", fs);
@@ -1420,7 +1500,7 @@
             y = H - 104 * DPR - (lines.length - 1) * cs * 1.35;
             for (i = 0; i < lines.length; i++) {
                 ctx.globalAlpha = lines[i][1];
-                text(lines[i][0], W / 2, y + i * cs * 1.35, "center", lines[i][2] === "high" ? "#ff8be0" : lines[i][2] === "scan" ? "#7dffa8" : "#e6e6e6", cs);
+                text(lines[i][0], W / 2, y + i * cs * 1.35, "center", lines[i][2] === "high" ? "#ff8be0" : lines[i][2] === "scan" ? "#7dffa8" : lines[i][2] === "earth" ? "#8fd3ff" : "#e6e6e6", cs);
             }
             ctx.globalAlpha = 1;
         }
@@ -1428,11 +1508,17 @@
 
     // ---- the loop ----------------------------------------------------------
     function update(dt) {
-        var w = ahead(), stop = w.t - WAKE, speed = asleep ? SLEEP : DRIFT, i, dz;
+        var w = ahead(), stop = w.t - WAKE, speed = asleep ? SLEEP : DRIFT, i, dz, mail = sentAt && !heard && due() < stop;
+        if (mail) stop = due();         // a reply from home is worth waking for, too
         if (asleep && t + speed * dt >= stop) {
             t = Math.max(t, stop);
-            setSleep(false, "something is ahead.");
+            setSleep(false, mail ? "something has come in." : "something is ahead.");
         } else t += speed * dt;
+        if (sentAt && !heard && t >= due()) receive();
+        if (inbox.length) {             // read out a line at a time
+            inboxIn -= dt;
+            if (inboxIn <= 0) { log(inbox.shift(), "earth"); inboxIn = 2.6; }
+        }
         while (waypoint(cur).t + RANGE < t) cur++;
         for (i = cur; i < cur + 3; i++) {
             w = waypoint(i); dz = w.t - t;
@@ -1622,6 +1708,7 @@
         look: function (y, p) { aimYaw = null; yaw = y; pitch = p || 0; },
         sleep: setSleep, scan: scan,
         dose: function (sec) { dose({ sec: sec || 30, wait: 0 }); },
+        bulletin: bulletin, mail: function () { return { sentAt: sentAt, due: due(), heard: heard, waiting: inbox.length }; },
         sound: setSound, audio: function () { return audio; }, next: nextTrack, clock: cycleClock
     };
 }());
