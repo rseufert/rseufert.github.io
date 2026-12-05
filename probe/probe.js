@@ -43,6 +43,7 @@
     var soundButton = document.getElementById("probe-sound");
     var padSound = document.getElementById("probe-pad-sound");
     var trackButton = document.getElementById("probe-track");
+    var clockButton = document.getElementById("probe-clock");
     var padTrack = document.getElementById("probe-pad-track");
     var REDUCED = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     var MONO = 'Menlo, Consolas, "DejaVu Sans Mono", monospace';
@@ -86,6 +87,28 @@
     function met(d) {
         var y = Math.floor(d / YEAR);
         return "y" + y + " d" + ("00" + Math.floor(d - y * YEAR)).slice(-3);
+    }
+    // The same instant four ways. The probe left at noon, universal time, on the
+    // day the seed names (today, if the seed is not a date), and a mission day is
+    // a day at home, the probe not being quick enough for that to be untrue by much.
+    //   mission: years and days since launch.
+    //   date: the date at home.
+    //   stardate: the usual arithmetic, a thousand to the year and zero at the start of 2323,
+    //             which makes any date before then negative.
+    //   unix: seconds since the start of 1970.
+    var LAUNCH = (function () {
+        var y = Math.floor(seed / 10000), m = Math.floor(seed / 100) % 100, d = seed % 100, n = new Date();
+        if (y >= 1970 && y < 3000 && m >= 1 && m <= 12 && d >= 1 && d <= 31) return Date.UTC(y, m - 1, d, 12);
+        return Date.UTC(n.getFullYear(), n.getMonth(), n.getDate(), 12);
+    }());
+    var CLOCK = ["MET", "DATE", "SD", "UNIX"], CLOCK_NAME = ["mission", "date", "stardate", "unix"], clockMode = 0;
+    try { clockMode = (+localStorage.getItem("probe-clock") || 0) % 4; } catch (e) { /* mission time */ }
+    function clockText(d) {
+        var ms = LAUNCH + d * 86400000, dt, y, a, b;
+        if (clockMode === 1) { dt = new Date(ms); return dt.getUTCFullYear() + "-" + ("0" + (dt.getUTCMonth() + 1)).slice(-2) + "-" + ("0" + dt.getUTCDate()).slice(-2); }
+        if (clockMode === 2) { y = new Date(ms).getUTCFullYear(); a = Date.UTC(y, 0, 1); b = Date.UTC(y + 1, 0, 1); return (1000 * (y - 2323) + 1000 * (ms - a) / (b - a)).toFixed(1); }
+        if (clockMode === 3) return String(Math.floor(ms / 1000));
+        return met(d);
     }
     function span(d) {
         var y = Math.floor(d / YEAR), r = Math.floor(d - y * YEAR);
@@ -600,7 +623,7 @@
         if (recent.length > 3) recent.shift();
         if (!logEl) return;
         var li = document.createElement("li"), stamp = document.createElement("span");
-        stamp.className = "met"; stamp.textContent = met(t);
+        stamp.className = "met"; stamp.textContent = clockText(t);
         li.appendChild(stamp); li.appendChild(document.createTextNode(" " + text));
         if (cls) li.className = cls;
         logEl.appendChild(li);
@@ -660,10 +683,10 @@
     // and then one high note on its own. The key and the scale come from the
     // seed, so the day has a sound as well as a sky. Asleep, the filter opens
     // and the ship is louder; in a trip the notes bend and the echoes pile up.
-    // That is the first track of six. The others are further down: a lo-fi
-    // one, a prog one, a dark one, a primal one and a goth house one, each written the same way,
+    // That is the first track of eight. The others are further down (lo-fi, prog,
+    // dark, primal, goth house, and two after the manner of other people), each written the same way,
     // a step at a time against the context's clock, and played in turn.
-    var TRACK_NAMES = ["drift", "lo-fi", "prog", "dark", "primal", "goth house"], LENGTH = 210;     // a track has three and a half minutes
+    var TRACK_NAMES = ["drift", "lo-fi", "prog", "dark", "primal", "goth house", "afx", "boc"], LENGTH = 210;     // a track has three and a half minutes
     function makeAudio(first, onTrack) {
         var AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return null;
@@ -706,6 +729,7 @@
 
         // the music: a bus that echoes, and a dry one for drums
         var bus = gain(0.75, master), wet = gain(0.6, master), drums = gain(0.7, master);
+        var gateM = gain(1, bus), gateD = gain(1, drums), music = true;    // shut, these leave the ship and its own few notes
         var delay = ac.createDelay(2); delay.delayTime.value = 0.61;
         var dark = filter("lowpass", 1700, 0.5, wet), back = gain(0.5, delay);
         bus.connect(delay); delay.connect(dark); dark.connect(back);
@@ -716,7 +740,7 @@
         var grp = null;
         function group(cut) {
             var mel = ac.createGain(), per = ac.createGain(), t = ac.currentTime;
-            mel.connect(filter("lowpass", cut, 0.3, bus)); per.connect(drums);
+            mel.connect(filter("lowpass", cut, 0.3, gateM)); per.connect(gateD);
             mel.gain.value = 0; per.gain.value = 0;
             mel.gain.setTargetAtTime(1, t, 0.5); per.gain.setTargetAtTime(1, t, 0.5);
             return { mel: mel, per: per };
@@ -737,10 +761,10 @@
             }
         }
         // a struck one: in at once, dying away, its filter closing as it goes
-        function pluck(to, type, f, at, len, vol, cut) {
+        function pluck(to, type, f, at, len, vol, cut, q) {
             var o = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter();
             o.type = type; o.frequency.value = f; bendBy.connect(o.detune);
-            lp.type = "lowpass"; lp.Q.value = 1; lp.frequency.setValueAtTime(cut * 3, at); lp.frequency.exponentialRampToValueAtTime(cut, at + len * 0.5);
+            lp.type = "lowpass"; lp.Q.value = q || 1; lp.frequency.setValueAtTime(cut * 3, at); lp.frequency.exponentialRampToValueAtTime(cut, at + len * 0.5);
             g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, at + len);
             o.connect(lp); lp.connect(g); g.connect(to); o.start(at); o.stop(at + len + 0.05);
         }
@@ -875,6 +899,68 @@
                     if (st === 0 && part === 12) pad(grp.mel, hzOf(SC, deg + 4, 2), at, six * 34, 0.05, six * 12, ["sine", "triangle"]);
                     i++; return six;
                 };
+            } },
+            // afx: after Aphex Twin, in manner only; every note is the seed's. Warm chords and a music box
+            // that goes round in threes against the four, then a broken beat that will not sit still, with
+            // rolls at the ends of phrases, then a sawtooth through a filter that squeals. Sixteen bars:
+            // four of chords and box, four with the beat, six with the squeal, two with the beat gone.
+            { name: "afx", cut: 3200, fb: 0.46, tone: 2000, bend: 5, rate: 0.23, ship: 0.45, make: function (r) {
+                var SC = pick([[0, 2, 4, 6, 7, 9, 11], [0, 2, 3, 5, 7, 9, 10], [0, 2, 4, 5, 7, 9, 11]], r);
+                var CH = [0, pick([2, 3, 5], r), pick([4, 5, 1], r), pick([3, 6, 2], r)], six = 60 / (136 + Math.floor(r() * 11)) / 4, i = 0, q;
+                var BOX = [], ACID = [], KICK = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0], GHOST = [];
+                for (q = 0; q < 12; q++) BOX.push(r() < 0.78 ? pick([0, 2, 4, 6, 7, 9, 11], r) : -1);
+                for (q = 0; q < 16; q++) { ACID.push({ d: r() < 0.72 ? pick([0, 0, 0, 2, 4, 7, 3, 6], r) : -1, acc: r() < 0.3, up: r() < 0.2 }); GHOST.push(r() < 0.22); }
+                return function (at) {
+                    var st = i % 16, bar = Math.floor(i / 16), part = bar % 16, deg = CH[Math.floor(bar / 2) % 4];
+                    var beat = part >= 4 && part < 14, n, k, f, a;
+                    if (st === 0 && bar % 2 === 0) [0, 2, 4, 6].forEach(function (d) { pad(grp.mel, hzOf(SC, deg + d, 0), at, six * 34, 0.04, six * 10); });
+                    if (i % 3 === 0) {
+                        n = BOX[(i / 3) % 12];
+                        if (n >= 0) { f = hzOf(SC, deg + n, 2); pluck(grp.mel, "sine", f, at, 1.4, 0.05, 4000); pluck(grp.mel, "sine", f * 3.01, at, 0.35, 0.01, 6000); }
+                    }
+                    if (beat) {
+                        if (KICK[st] ? r() > 0.12 : r() < 0.05) thump(grp.per, at, 140, 46, 0.22, 0.45);
+                        if (st === 4 || st === 12) { hiss(grp.per, at, "bandpass", 2000, 0.8, 0.14, 0.17); thump(grp.per, at, 230, 170, 0.08, 0.08); }
+                        else if (GHOST[st]) hiss(grp.per, at, "bandpass", 2300, 1, 0.06, 0.05);
+                        hiss(grp.per, at, "highpass", 8500, 0.5, 0.025, st % 2 ? 0.02 : 0.034);
+                        // the roll: the last quarter of every fourth bar, the snare cut into three, four, six or eight, falling or climbing
+                        if (bar % 4 === 3 && st >= 12) {
+                            n = [3, 4, 6, 8][(bar + st) % 4];
+                            for (k = 0; k < n; k++) { hiss(grp.per, at + k * six / n, "bandpass", 1600 + (st % 2 ? k : n - k) * 260, 2, 0.03, 0.09); thump(grp.per, at + k * six / n, 180 + (st % 2 ? k : n - k) * 28, 120, 0.03, 0.05); }
+                        } else if (r() < 0.05) for (k = 0; k < 3; k++) thump(grp.per, at + k * six / 3, 150, 60, 0.07, 0.22);     // or a stutter, anywhere
+                    }
+                    if (part >= 8 && part < 14) {
+                        a = ACID[st];
+                        if (a.d >= 0) pluck(grp.mel, "sawtooth", hzOf(SC, deg + a.d, a.up ? 0 : -1), at, six * (a.acc ? 1.9 : 1), a.acc ? 0.05 : 0.034, a.acc ? 850 : 330, 9);
+                    }
+                    i++; return six;
+                };
+            } },
+            // boc: after Boards of Canada, in manner only; every note is the seed's. A slow dusty beat, two
+            // chords, and a short tune on a synthesizer whose tape is going: it wavers a sixth of a tone
+            // either way. The tune goes round every two bars, a second one answers it from the seventh bar,
+            // and under all of it the tape hisses. Sixteen bars: two before the beat, and two after it.
+            { name: "boc", cut: 1400, fb: 0.5, tone: 1100, bend: 17, rate: 0.41, ship: 0.6, make: function (r) {
+                var SC = pick([[0, 2, 4, 7, 9], [0, 2, 4, 5, 7, 9, 11], [0, 2, 3, 5, 7, 9, 10]], r), CH = [0, pick([3, 4, 5], r)];
+                var six = 60 / (82 + Math.floor(r() * 9)) / 4, i = 0, TUNE = [], REPLY = [], q;
+                for (q = 0; q < 8; q++) { TUNE.push(q === 0 || r() < 0.68 ? pick([0, 1, 2, 3, 4, 5], r) : -1); REPLY.push(r() < 0.45 ? pick([0, 2, 3, 4, 6], r) : -1); }
+                return function (at) {
+                    var st = i % 16, bar = Math.floor(i / 16), part = bar % 16, deg = CH[Math.floor(bar / 2) % 2];
+                    var t = at + (st % 2 ? six * 0.18 : 0), beat = part >= 2 && part < 14, slot = (bar % 2) * 4 + (st >> 2), n;
+                    if (st === 0) hiss(grp.per, at, "highpass", 4500, 0.5, six * 18, 0.007, true);
+                    if (st === 0 && bar % 2 === 0) [0, 2, 4].forEach(function (d) { pad(grp.mel, hzOf(SC, deg + d, 0), at, six * 34, 0.05, six * 8, ["sawtooth", "sawtooth"]); });
+                    if (st % 4 === 0) { n = TUNE[slot]; if (n >= 0) pad(grp.mel, hzOf(SC, n, 1), t, six * 5.5, 0.085, 0.04, ["sawtooth", "triangle"]); }
+                    if (st % 4 === 2 && part >= 6) { n = REPLY[slot]; if (n >= 0) pluck(grp.mel, "triangle", hzOf(SC, n, 2), t, 1.7, 0.045, 1700); }
+                    if (st === 0 || st === 10) pluck(grp.per, "sine", hzOf(SC, deg, -1), t, 1.2, 0.2, 240);
+                    if (beat) {
+                        if (st === 0 || st === 10 || (st === 7 && bar % 2)) thump(grp.per, t, 105, 44, 0.3, 0.45);
+                        if (st === 4 || st === 12) { hiss(grp.per, t, "bandpass", 1300, 0.7, 0.2, 0.17); thump(grp.per, t, 190, 140, 0.1, 0.08); }
+                        if (st % 2 === 0) hiss(grp.per, t, "bandpass", 5200, 1.2, 0.05, st % 4 === 2 ? 0.07 : 0.045);
+                        else if (st === 15 || st === 9) hiss(grp.per, t, "bandpass", 5200, 1.2, 0.03, 0.03);
+                    }
+                    if (st === 0 && part === 13) pad(grp.mel, hzOf(SC, deg + 4, 2), at, six * 31, 0.05, six * 30, ["sine", "triangle"]);    // a note played backwards, more or less
+                    i++; return six;
+                };
             } }
         ];
         var cur = -1, now = TRACKS[0], stepFn = null, next = 0, endAt = 0, on = false, was = { asleep: null, trip: -1 };
@@ -896,19 +982,30 @@
                 master.gain.setTargetAtTime(0.6, ac.currentTime, 1.2);
             },
             off: function () { on = false; master.gain.setTargetAtTime(0, ac.currentTime, 0.25); },
+            // the music in or out, leaving the ship: what is already echoing dies away by itself,
+            // and a track left waiting gets a minute more before the next one is due
+            music: function (v) {
+                var t = ac.currentTime;
+                if (v === music) return;
+                music = v; was.asleep = null;
+                gateM.gain.setTargetAtTime(v ? 1 : 0, t, 0.4); gateD.gain.setTargetAtTime(v ? 1 : 0, t, 0.12);
+                if (v) endAt = Math.max(endAt, t + 60);
+            },
             // once a frame: the next of the music when it is due, the next track when
             // this one has had its time, and the ship following what the probe is doing
             tick: function (asleep, trip) {
                 var t = ac.currentTime, guard = 0;
                 if (!on || ac.state !== "running") return;
                 if (cur < 0) play(first);
-                else if (t >= endAt) { play(cur + 1); if (onTrack) onTrack(cur); }
-                if (next < t - 1) next = t + 0.1;           // back from a hidden tab: the gap is not played
-                while (next < t + 0.3 && guard++ < 48) next += stepFn(Math.max(next, t + 0.03));
+                if (music) {
+                    if (t >= endAt) { play(cur + 1); if (onTrack) onTrack(cur); }
+                    if (next < t - 1) next = t + 0.1;       // back from a hidden tab, or from the ship alone: the gap is not played
+                    while (next < t + 0.3 && guard++ < 48) next += stepFn(Math.max(next, t + 0.03));
+                }
                 if (asleep !== was.asleep) {
                     was.asleep = asleep;
                     low.frequency.setTargetAtTime(asleep ? 420 : 170, t, 0.9);
-                    hum.gain.setTargetAtTime(now.ship * SHIP * (asleep ? 1.25 : 1), t, 0.9);
+                    hum.gain.setTargetAtTime((music ? now.ship : 0.9) * SHIP * (asleep ? 1.25 : 1), t, 0.9);
                     bus.gain.setTargetAtTime(asleep ? 0.45 : 0.75, t, 0.9);
                     drums.gain.setTargetAtTime(asleep ? 0.4 : 0.7, t, 0.9);
                 }
@@ -936,8 +1033,12 @@
     // On unless it has been turned off, and the choice is kept. A browser will
     // not let a page make a sound until it has been touched, so it starts with
     // the first tap, key or button on the probe itself.
-    var audio = null, soundOn = true, track = 0;
-    try { soundOn = localStorage.getItem("probe-sound") !== "off"; track = (+localStorage.getItem("probe-track") || 0) % TRACK_NAMES.length; } catch (e) { /* on, from the top */ }
+    // Three settings: the music and the ship, the ship alone, or nothing.
+    var audio = null, sound = "all", track = 0;
+    try {
+        sound = { off: "off", ship: "ship" }[localStorage.getItem("probe-sound")] || "all";
+        track = (+localStorage.getItem("probe-track") || 0) % TRACK_NAMES.length;
+    } catch (e) { /* everything, from the top */ }
     function trackLabel() {
         if (trackButton) trackButton.textContent = "track: " + TRACK_NAMES[track];
         if (padTrack) padTrack.textContent = TRACK_NAMES[track].split(" ")[0];
@@ -950,25 +1051,38 @@
     }
     // The track button: the next one, or, if it was silent, the sound back on where it was.
     function nextTrack() {
-        if (!soundOn) { setSound(true); return; }
+        if (sound !== "all") { setSound("all"); return; }
         wakeAudio();
         setTrack(track + 1);
         if (audio) audio.play(track);
     }
     function soundLabel() {
-        if (soundButton) soundButton.setAttribute("aria-pressed", soundOn ? "true" : "false");
-        if (padSound) padSound.textContent = soundOn ? "mute" : "sound";
+        if (soundButton) {
+            soundButton.setAttribute("aria-pressed", sound === "off" ? "false" : "true");
+            soundButton.textContent = "sound: " + (sound === "all" ? "music" : sound === "ship" ? "ship only" : "off");
+        }
+        if (padSound) padSound.textContent = sound === "all" ? "music" : sound === "ship" ? "ship" : "muted";
     }
     function wakeAudio() {
-        if (!soundOn) return;
+        if (sound === "off") return;
         if (!audio) audio = makeAudio(track, setTrack);
-        if (audio) audio.on();
+        if (audio) { audio.music(sound === "all"); audio.on(); }
     }
     function setSound(v) {
-        soundOn = v;
-        try { localStorage.setItem("probe-sound", v ? "on" : "off"); } catch (e) { /* a visit's worth */ }
-        if (v) wakeAudio(); else if (audio) audio.off();
+        sound = v === "off" || v === "ship" ? v : "all";
+        try { localStorage.setItem("probe-sound", sound); } catch (e) { /* a visit's worth */ }
+        if (sound === "off") { if (audio) audio.off(); } else wakeAudio();
         soundLabel();
+    }
+    function cycleSound() { setSound(sound === "all" ? "ship" : sound === "ship" ? "off" : "all"); }
+    // The clock button, the C key, or a tap on the readout: the next way of telling the time.
+    var CLOCK_SAY = ["mission time: years and days since launch.", "the date at home.", "stardate: a thousand to the year, zero in 2323.", "unix time: seconds since 1970, at home."];
+    function clockLabel() { if (clockButton) clockButton.textContent = "clock: " + CLOCK_NAME[clockMode]; }
+    function cycleClock() {
+        clockMode = (clockMode + 1) % 4;
+        try { localStorage.setItem("probe-clock", String(clockMode)); } catch (e) { /* a visit's worth */ }
+        clockLabel();
+        log("clock set to " + CLOCK_SAY[clockMode], "hint");
     }
 
     // ---- sleeping, scanning, looking ---------------------------------------
@@ -1275,7 +1389,7 @@
         var full = isFull(), rx = W - pad - (full ? 56 * DPR : 0);   // full screen has a button in that corner
         var far = trip > 0.5;       // the instruments, doing their best
         if (far) amber = "hsl(" + Math.floor((now * 40) % 360) + ",100%,70%)";
-        text(far ? "MET now" : "MET " + met(t), pad, pad, "left", amber, fs);
+        text(CLOCK[clockMode] + " " + (far ? "now" : clockText(t)), pad, pad, "left", amber, fs);
         text(far ? "OUT very" : "OUT " + lightYears(t) + " ly", pad, pad + fs * 1.4, "left", amber, fs);
         text(asleep ? "ASLEEP" : far ? "AWAKE extremely" : "AWAKE", rx, pad, "right", asleep ? "rgba(150,190,255,0.9)" : amber, fs);
         text(far ? "LOGGED all of it" : "LOGGED " + Math.min(charted, CHARTED + 1) + "/" + (CHARTED + 1), rx, pad + fs * 1.4, "right", amber, fs);
@@ -1364,7 +1478,7 @@
         }
         if (ping > 0) ping = Math.max(0, ping - dt * 1.4);
         if (audio) audio.tick(asleep, trip);
-        if (statusOut) statusOut.textContent = met(t) + " · " + lightYears(t) + " ly out" + (asleep ? " · asleep" : "") + (trip > 0.3 ? " · not dust" : "");
+        if (statusOut) statusOut.textContent = clockText(t) + " · " + lightYears(t) + " ly out" + (asleep ? " · asleep" : "") + (trip > 0.3 ? " · not dust" : "");
         var hb = facingHome() ? "look ahead" : "look home";
         if (homeButton && homeButton.textContent !== hb) homeButton.textContent = hb;
         if (padHome && padHome.textContent !== hb.slice(5)) padHome.textContent = hb.slice(5);
@@ -1400,8 +1514,12 @@
         drag.x = e.clientX; drag.y = e.clientY;
     });
     function drop() {
+        var box;
         wakeAudio();
-        if (drag && !drag.moved && performance.now() - drag.at < 500) scan();
+        if (drag && !drag.moved && performance.now() - drag.at < 500) {
+            box = canvas.getBoundingClientRect();       // a tap on the readout in the corner turns the clock; anywhere else it scans
+            if (drag.x0 - box.left < box.width * 0.5 && drag.y0 - box.top < 54) cycleClock(); else scan();
+        }
         drag = null;
     }
     canvas.addEventListener("pointerup", drop);
@@ -1410,7 +1528,8 @@
         var el = e.target, tag = el && el.tagName;
         if (e.metaKey || e.ctrlKey || e.altKey || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (el && el.isContentEditable)) return;
         var k = (e.key || "").toLowerCase();
-        if (k === "m") { setSound(!soundOn); return; }
+        if (k === "m") { cycleSound(); return; }
+        if (k === "c") { cycleClock(); return; }
         if (k === "n") { nextTrack(); return; }
         if (k === "s" || k === "x" || k === "h" || k === "f") wakeAudio();
         if (k === "s") setSleep(!asleep);
@@ -1452,14 +1571,15 @@
         }
         fill(true);
     }
-    if (soundButton) soundButton.addEventListener("click", function () { setSound(!soundOn); });
-    if (padSound) padSound.addEventListener("click", function () { setSound(!soundOn); });
+    if (soundButton) soundButton.addEventListener("click", cycleSound);
+    if (padSound) padSound.addEventListener("click", cycleSound);
+    if (clockButton) clockButton.addEventListener("click", cycleClock);
     [sleepButton, scanButton, homeButton, newButton, fullButton, padSleep, padScan, padHome].forEach(function (b) {
         if (b) b.addEventListener("click", wakeAudio);
     });
     if (trackButton) trackButton.addEventListener("click", nextTrack);
     if (padTrack) padTrack.addEventListener("click", nextTrack);
-    soundLabel(); trackLabel();
+    soundLabel(); trackLabel(); clockLabel();
     if (fullButton) fullButton.addEventListener("click", fullscreen);
     if (unfillButton) unfillButton.addEventListener("click", fullscreen);
     document.addEventListener("fullscreenchange", fullLabel);
@@ -1476,7 +1596,7 @@
     });
     document.addEventListener("visibilitychange", function () {
         run(!document.hidden);
-        if (audio) { if (document.hidden || !soundOn) audio.off(); else audio.on(); }
+        if (audio) { if (document.hidden || sound === "off") audio.off(); else audio.on(); }
     });
     window.addEventListener("pagehide", save);
 
@@ -1492,6 +1612,6 @@
         look: function (y, p) { aimYaw = null; yaw = y; pitch = p || 0; },
         sleep: setSleep, scan: scan,
         dose: function (sec) { dose({ sec: sec || 30, wait: 0 }); },
-        sound: setSound, audio: function () { return audio; }, next: nextTrack
+        sound: setSound, audio: function () { return audio; }, next: nextTrack, clock: cycleClock
     };
 }());

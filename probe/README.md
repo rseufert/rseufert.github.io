@@ -121,7 +121,7 @@ Made in `makeAudio()` from oscillators and noise; there is no audio file.
   On a touch device, whose speaker carries little under 150 Hz, the band
   and the upper tones are turned up and a pair at 220 Hz is added. The
   whole ship is then 15% quieter there than on a desktop.
-- The music: a playlist of six tracks, three and a half minutes each, in
+- The music: a playlist of eight tracks, three and a half minutes each, in
   turn. Each is a few settings (the echo's length and darkness, how much
   the notes bend, how loud the ship is under it) and a function that
   writes the next step at a given time and returns how long until the one
@@ -158,6 +158,23 @@ Made in `makeAudio()` from oscillators and noise; there is no audio file.
     octave) going round an eight-note figure. Sixteen bars: four coming
     in, eight full, two with the kick taken away and one high note held
     across them, two back.
+  - afx: after Aphex Twin, in manner only. Sixteenths at 136 to 146. Four
+    seventh chords, two bars each; a music box (a sine with a faint third
+    partial) stepping through twelve notes one every three sixteenths, so
+    it goes round against the bar; from the fifth bar a broken beat whose
+    kicks drop out or turn up by chance, with ghost snares, and at the end
+    of every fourth bar a roll, the snare cut into three, four, six or
+    eight and climbing or falling; from the ninth a sawtooth line through
+    a lowpass with a resonance of nine, the accents held and opened. The
+    last two bars of sixteen have no beat.
+  - boc: after Boards of Canada, in manner only. Sixteenths at 82 to 90,
+    swung a little. Two chords, two bars each, on sawtooths under a 1.4 kHz
+    lowpass; a tune of up to eight notes on a sawtooth and a triangle that
+    goes round every two bars; a second tune answering from the seventh
+    bar; a sine bass; a kick, a dull snare and soft hats from the third bar
+    to the fourteenth; a bed of hiss; and one note with a slow way in and
+    a sudden end. Every held note wavers seventeen cents either way, a
+    little under half a second each way, which is the tape.
   Notes go to a 0.61 second delay that feeds back through a lowpass; drums
   go round it. Changing track gives the new one its own pair of gains and
   fades the old pair, so the last track's long notes die under the first
@@ -167,15 +184,39 @@ Made in `makeAudio()` from oscillators and noise; there is no audio file.
   and the delay feeds back more. A scan is two quick high notes; waking is
   three notes up.
 
-It is on unless turned off, and the choice is kept in `localStorage` under
-`probe-sound`. A browser allows no sound before a touch, so the context is
+It has three settings, kept in `localStorage` under `probe-sound`: the
+music and the ship (`all`, where it starts), the ship alone (`ship`), and
+nothing (`off`). The music's notes and drums pass two gates on their way
+to the echo and the output; the ship alone shuts them, stops writing
+music, and brings the ship up to the same level under every track. What
+was already echoing dies away by itself, and the scan and waking notes,
+which are the ship's, still sound. A browser allows no sound before a touch, so the context is
 made on the first tap, key or button on the probe, not on a drag's first
 contact; `js/unmute.js` does what an iPhone needs. It fades out when the
 tab is hidden. `audio.tick()` runs once a frame and schedules notes against
 the context's clock, three tenths of a second ahead, so nothing runs on a
-timer. M, the sound button, or the mute pad in full screen turn it off. N,
+timer. M, the sound button, or its pad in full screen go round the three
+settings. N,
 the track button, or the pad that carries the track's name go to the next
 track, and the track is kept in `localStorage` under `probe-track`.
+
+## The clock, four ways
+
+`clockText()` turns mission days into what the readout, the log's stamps
+and the line by the buttons show. The probe is taken to have left at noon
+UTC on the day the seed names (today, if `#void=N` is not a date), and a
+mission day to be a day at home.
+
+- mission: `y3 d201`, years and days since launch.
+- date: the date at home, `2030-06-24`.
+- stardate: `1000 * (year - 2323)` plus a thousand times the fraction of
+  the year gone, to one place. Negative until 2323, which is 297 years of
+  sleeping away.
+- unix: seconds since the start of 1970.
+
+C, the clock button, or a tap on the readout itself (the top left of the
+canvas, which is how to reach it in full screen on a phone) goes to the
+next, and the choice is kept under `probe-clock`.
 
 ## Keeping
 
