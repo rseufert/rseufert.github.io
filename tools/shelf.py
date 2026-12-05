@@ -201,7 +201,10 @@ def main():
             ext = links[0] if links else ext
         meta = re.search(r'<span class="meta">(.*?)</span>', body, re.S)
         edition = html.unescape(re.sub(r"<[^>]+>", "", meta.group(1))).strip() if meta else ""
-        gut = GUT.findall(body)
+        # The first volume's Gutenberg link, then the later volumes: still Gutenberg links on a first pass,
+        # local links marked data-gutenberg once the shelf has been rewritten. Without the second half a
+        # later volume fell out of the manifest on every run after its first.
+        gut = GUT.findall(body) + re.findall(r'data-gutenberg="(\d+)"', body)
         sources = [("gutenberg", n) for n in gut] if gut else [("archive", i) for i in SCANS.get(slug, [])]
         # A file put there by hand (temple/texts/<slug>.txt with no Gutenberg or scan source) is kept as it is.
         if not sources and slug in FREE:
