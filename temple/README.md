@@ -245,7 +245,9 @@ electrons. The view turns on a yaw and a pitch, z up, orthographic. The
 radial plot is the same P(r), summed over subshells for the whole atom,
 with each shell's Bohr radius n²/Z (the charge of its fullest subshell)
 dashed on the same axis. A zoom (a logarithmic slider from 1× to 40×,
-the wheel on the cloud, and "the core", which frames the innermost shell)
+the wheel on the cloud until the zoom reaches either end, where the wheel
+scrolls the page again, and "the core", which frames everything inside the
+outer shell)
 scales the cloud and the plot's axis together; the plot is drawn from the
 formula, not the sampling grid, so it stays smooth at any zoom, and the
 zoom goes in the address as `zoom=`.
@@ -263,7 +265,9 @@ The year slider empties the table to what was known, with Mendeleev's
 eka-aluminium, eka-boron and eka-silicon marked from 1869 until they were
 found. The daimon names the lord's metal, the ouroboros links carbon
 (Kekulé's snake), the animals link the radicals, and rickbot answers
-"what is element 79" with a link to the cell. Everything is kept in the
+"what is element 79" with a link to the cell. The colophon, the four
+elements' panel and the three eka cells link to Boyle, Lavoisier and
+Mendeleev on the shelf. Everything is kept in the
 address: `#el=Au&view=cloud&orbital=5d&m=2&color=family`, with `t=` for
 the temperature, `year=` and `family=` when they are set.
 `window.Elements` is there for poking.
