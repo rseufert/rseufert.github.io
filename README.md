@@ -206,6 +206,14 @@ records, the best of each kind among every card), and the game reads it from
 there (`.github/workflows/cards.yml`). A card whose issue was last edited by
 someone other than its author is left out.
 
+The probe's board is the same once more: a voyage a year out or more offers
+to post itself as an issue titled `voyage:`, how far and how many scans, and
+`tools/voyages.py` compiles the open ones into `voyages.json` on `sky-data`
+(each traveller's longest, longest first, and the voyage that logged the
+most), where the probe reads it (`.github/workflows/voyages.yml`).
+`python3 tools/voyages_test.py` tries the tool on good voyages and doctored
+ones.
+
 `intro/` is a cracktro, the screen that played before a cracked game loaded:
 a plasma, a starfield, copper bars, the logo extruded and turning, a sine
 scroller greeting every part of the site, and a four-channel chiptune on

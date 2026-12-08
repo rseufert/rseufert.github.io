@@ -15,16 +15,21 @@ last marker nothing is charted, and it goes on anyway.</p>
 
 <div class="stage" id="probe-room">
   <canvas id="probe-stage" tabindex="0" aria-label="the view from the probe: stars, dust going by, and whatever the course passes next, drawn in wireframe"></canvas>
-  <p class="pads"><button type="button" id="probe-pad-sleep">sleep</button><button type="button" id="probe-pad-scan">scan</button><button type="button" id="probe-pad-home">home</button><button type="button" id="probe-pad-track">drift</button><button type="button" id="probe-pad-sound">music</button></p>
+  <p class="pads"><button type="button" id="probe-pad-sleep">sleep</button><button type="button" id="probe-pad-scan">scan</button><button type="button" id="probe-pad-auto" aria-pressed="false" aria-label="auto scan">auto</button><button type="button" id="probe-pad-home">home</button><button type="button" id="probe-pad-track">drift</button><button type="button" id="probe-pad-sound">music</button></p>
   <button type="button" class="unfill" id="probe-unfill" hidden aria-label="leave fullscreen">&times;</button>
 </div>
 
 <div class="bar">
-  <p class="buttons"><button type="button" id="probe-sleep" aria-pressed="false">sleep</button> <button type="button" id="probe-scan">scan</button> <button type="button" id="probe-home">look home</button> <button type="button" id="probe-sound" aria-pressed="true">sound: music</button> <button type="button" id="probe-track">track: drift</button> <button type="button" id="probe-full" aria-pressed="false">fullscreen</button> <button type="button" id="probe-clock">clock: mission</button> <button type="button" id="probe-new">relaunch</button> <output id="probe-status" class="status"></output></p>
-  <p class="hint">drag to look around &middot; tap the sky or <kbd>x</kbd> to scan &middot; <kbd>s</kbd> sleep and wake &middot; <kbd>h</kbd> look home, and back &middot; <kbd>f</kbd> the whole screen &middot; <kbd>n</kbd> next track &middot; <kbd>m</kbd> music, ship only, silence &middot; <kbd>c</kbd> or a tap on the readout turns the clock</p>
+  <p class="buttons"><button type="button" id="probe-sleep" aria-pressed="false">sleep</button> <button type="button" id="probe-scan">scan</button> <button type="button" id="probe-auto" aria-pressed="false">auto scan: off</button> <button type="button" id="probe-home">look home</button> <button type="button" id="probe-sound" aria-pressed="true">sound: music</button> <button type="button" id="probe-track">track: drift</button> <button type="button" id="probe-full" aria-pressed="false">fullscreen</button> <button type="button" id="probe-clock">clock: mission</button> <button type="button" id="probe-new">relaunch</button> <output id="probe-status" class="status"></output></p>
+  <p class="hint">drag to look around &middot; tap the sky or <kbd>x</kbd> to scan &middot; <kbd>a</kbd> auto scan &middot; <kbd>s</kbd> sleep and wake &middot; <kbd>h</kbd> look home, and back &middot; <kbd>f</kbd> the whole screen &middot; <kbd>n</kbd> next track &middot; <kbd>m</kbd> music, ship only, silence &middot; <kbd>c</kbd> or a tap on the readout turns the clock</p>
 </div>
 
 <ol class="log" id="probe-log" aria-live="polite" aria-label="the probe's log"></ol>
+
+<div class="board">
+  <p class="head">the longest voyages <a id="probe-post" href="https://github.com/rseufert/rseufert.github.io/issues" hidden>post this voyage</a></p>
+  <ol id="probe-board" aria-label="the longest voyages posted, and how many things each scanned"></ol>
+</div>
 
 <details class="plaque">
   <summary>the plaque</summary>
@@ -50,7 +55,8 @@ never changes speed, so the distance on the hud and the delay on a letter home b
 from the clock. That clock can be read four ways, and <kbd>c</kbd> or a tap on the readout goes round
 them: mission time, the date at home, a stardate (a thousand to the year, zero in 2323, so negative
 for a long while yet) and Unix time. The stars are directions and do not move however far you go; the dust is near and
-does, which is the only thing that says you are going anywhere. Each thing on the course passes to
+does, each mote with a faint tail lying back the way it came, which is the only thing that says you are
+going anywhere, and which way. Each thing on the course passes to
 one side, so you have to turn your head to watch it go, and if you keep turning, home is the bright
 one dead astern, a little smaller every year, with a pale blue point beside it for as long as the
 camera can find one.</p>
@@ -61,11 +67,15 @@ the other way; the other six are drawn from thirteen kinds, and some of what goe
 familiar from books and films. The names have been filed off. One thing on each day's chart is
 not dust: fly through it, or scan it, and for a while the instruments do their best. It wears off.
 Nothing flashes, and if you have asked for less motion only the colours go. The eighth is a marker, and after it the same seed goes on making things for as long
-as you care to stay out; nobody has charted those, so each scan is a first. The voyage is kept in
+as you care to stay out; nobody has charted those, so each scan is a first. If you would sooner watch than press, <kbd>a</kbd>
+or the button turns on auto scan, and the probe logs whatever comes within reach by itself, a quarter of a
+minute before it passes. It does not scan in your sleep: it wakes you first, as it always did. The voyage is kept in
 your browser, and the probe keeps going while the page is shut, as far as the next thing it would
 wake you for. Scan eight things, on the chart or past it, and the probe sends the whole log home; the reply has to get there, turn
 round and catch a probe that is still leaving, so it is years coming, and when it does it is the news.
-Which kind of world the news is from depends on the day. <code>#void=N</code> asks for another sky.
+Which kind of world the news is from depends on the day. Once you are a year out the page offers to post
+the voyage, how far and how many scans, as an issue on this site's repository; the open ones are the board
+under the log, each traveller's longest. It is an honour system. <code>#void=N</code> asks for another sky.
 <a href="https://github.com/rseufert/rseufert.github.io/blob/master/probe/probe.js">One script</a>,
 one canvas, no library. The sound is made on the spot, not played from a file: the ship, which is low
 noise and a few tones beating against each other, and over it a playlist of eight, each three and a half
