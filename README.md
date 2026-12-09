@@ -101,6 +101,10 @@ python3 tools/cards_test.py    # the cards
 python3 tools/voyages_test.py  # the voyages
 ```
 
+`/records/` is the hall of records: every one of those boards, and every
+count the counter holds, on one page (`records/README.md`). The footer
+links to it.
+
 
 After it comes `_includes/anchor.html`, for one browser. Chrome on an iPhone,
 sent straight to a part of a page (`/#projects`), keeps the top of the page
