@@ -45,6 +45,10 @@
     var trackButton = document.getElementById("probe-track");
     var clockButton = document.getElementById("probe-clock");
     var padTrack = document.getElementById("probe-pad-track");
+    var autoButton = document.getElementById("probe-auto");
+    var padAuto = document.getElementById("probe-pad-auto");
+    var boardEl = document.getElementById("probe-board");
+    var postLink = document.getElementById("probe-post");
     var REDUCED = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     var MONO = 'Menlo, Consolas, "DejaVu Sans Mono", monospace';
 
@@ -84,6 +88,7 @@
     var YEAR = 365.25;
     var CHARTED = 7;        // things on the day's chart; the marker is the next one
     var FULL = 8;           // scans that make a full log, of anything: as many as the chart and its marker
+    var AUTO = 90;          // days before a closest approach that auto scan takes it: fifteen seconds of watching it come first
 
     function met(d) {
         var y = Math.floor(d / YEAR);
@@ -707,6 +712,7 @@
         var s = [], i;
         for (i = 0; i < way.length; i++) if (way[i].scanned) s.push(i);
         try { localStorage.setItem(KEY, JSON.stringify({ seed: seed, t: t, scanned: s, muse: muse, sent: sentAt, heard: heard, at: Date.now() })); } catch (e) { /* the voyage lasts the visit */ }
+        offerVoyage();
     }
     function ahead() {                  // the next thing not yet passed
         var i = cur, w = waypoint(i);
@@ -746,6 +752,91 @@
         if (t >= stop && stop > was) log(mail ? "it woke you because something has come in." : "it woke you because something is ahead.");
         if (charted >= FULL && !sentAt) report();      // a log that was already full before there was anyone to send it to
         return true;
+    }
+
+    // ---- the board ---------------------------------------------------------
+    // The longest voyages, and how much each logged. There is one log for everybody, an issue on
+    // this site's repository (LOG), and a voyage goes into it as a comment carrying one line,
+    //     pv1:SEED:DAYS:SCANS:CHECK
+    // the sky, how many mission days out, how many things scanned, and a check word over the
+    // rest (FNV-1a with a phrase on the end, in base 36) so that a number changed by hand no
+    // longer adds up. The source is public, so it is no secret: an honour system with a lock on
+    // the door. A page cannot write a comment for anyone, so the link copies the line and opens
+    // the log, and the traveller pastes it. A workflow reads the comments into voyages.json on
+    // the sky-data branch, each traveller's longest, longest first (tools/voyages.py), rewrites
+    // the board at the top of the issue, and the page reads the file.
+    var RAW = "https://raw.githubusercontent.com/rseufert/rseufert.github.io/sky-data/";
+    var LOG = "https://github.com/rseufert/rseufert.github.io/issues/211";
+    var postRow = document.getElementById("probe-post-row"), lineOut = document.getElementById("probe-line"), copiedOut = document.getElementById("probe-copied");
+    var board = null, mostLogged = null;       // null until it has come, then a list, possibly empty; and the voyage that logged the most
+    var held = 0;                               // until when the line shown stays as it was copied, so what is on the page is what is on the clipboard
+    function checkWord(str) {
+        var h = 0x811c9dc5, s = str + "|one mind, one dish, one plaque";
+        for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+        return (h >>> 0).toString(36);
+    }
+    function voyageLine() {
+        var core = "pv1:" + seed + ":" + Math.floor(t) + ":" + charted;
+        return core + ":" + checkWord(core);
+    }
+    function things(n) { return n + (n === 1 ? " scan" : " scans"); }
+    // The link and the line beside it, rewritten whenever the voyage is saved, so what is logged is the voyage as it
+    // stands; except for a minute and a half after the link is pressed, when the line holds still to be pasted.
+    function offerVoyage() {
+        if (!postLink || !postRow) return;
+        if (t < YEAR) { postRow.hidden = true; return; }       // a year out before it is a voyage
+        var days = Math.floor(t), what = lightYears(days) + " ly out, " + things(charted), line = voyageLine();
+        var longest = board && board.length ? board[0].days : 0;
+        var say = "log this voyage: " + what + (board && days > longest ? (longest ? ". it would be the longest" : ". it would be the first") : "");
+        if (postLink.textContent !== say) postLink.textContent = say;
+        if (performance.now() > held) {
+            if (lineOut && lineOut.textContent !== line) lineOut.textContent = line;
+            if (copiedOut && copiedOut.textContent) copiedOut.textContent = "";
+        }
+        postLink.href = LOG;
+        postRow.hidden = false;
+    }
+    // The click opens the log in another tab by itself, being a link; this puts the line on the clipboard on the way.
+    if (postLink) postLink.addEventListener("click", function () {
+        var line = voyageLine(), ok = "copied. paste it as a comment on the log.", no = "copy the line, and paste it as a comment on the log.";
+        if (lineOut) lineOut.textContent = line;
+        held = performance.now() + 90000;       // a minute and a half to get there and paste it, or to select it by hand
+        if (!copiedOut) return;
+        if (!navigator.clipboard || !navigator.clipboard.writeText) { copiedOut.textContent = no; return; }
+        navigator.clipboard.writeText(line).then(function () { copiedOut.textContent = ok; }, function () { copiedOut.textContent = no; });
+    });
+    function showBoard() {
+        if (!boardEl) return;
+        boardEl.textContent = "";
+        var most = mostLogged, shown = false;
+        function row(v, lead) {
+            var li = document.createElement("li"), a = document.createElement("a"), top = most && v.url === most.url;
+            a.textContent = v.by; a.href = v.url;
+            if (lead) li.appendChild(document.createTextNode(lead));
+            li.appendChild(a);
+            li.appendChild(document.createTextNode(" · " + lightYears(v.days) + " ly · " + met(v.days) + " · " + things(v.scans) + (top && !lead && board.length > 1 ? ", the most" : "") + " · void " + v.seed));
+            if (top) shown = true;
+            boardEl.appendChild(li);
+            return li;
+        }
+        (board || []).slice(0, 8).forEach(function (v) { row(v, ""); });
+        if (most && !shown && board && board.length) row(most, "the most logged: ").className = "none";     // a shorter voyage that scanned more than any on the list
+        if (!board || !board.length) {
+            var none = document.createElement("li");
+            none.className = "none"; none.textContent = board ? "nobody has posted a voyage yet." : "the board did not come.";
+            boardEl.appendChild(none);
+        }
+    }
+    function loadBoard() {
+        if (!boardEl || !window.fetch) return;
+        fetch(RAW + "voyages.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : (r.status === 404 ? { voyages: [] } : null); }).then(function (j) {
+            board = j && j.voyages ? j.voyages.filter(function (v) {
+                return v && typeof v.by === "string" && v.days >= YEAR && v.days < 1e9 && v.scans >= 0 && v.scans < 1e6 && /^https:\/\/github\.com\//.test(v.url || "");
+            }).sort(function (a, b) { return b.days - a.days; }) : null;
+            var m = j && j.most;
+            mostLogged = board && m && typeof m.by === "string" && m.scans > 0 && m.scans < 1e6 && m.days >= YEAR && /^https:\/\/github\.com\//.test(m.url || "") ? m : null;
+            showBoard(); offerVoyage();
+        }).catch(function () { showBoard(); });
     }
 
     // ---- the sound ---------------------------------------------------------
@@ -1194,8 +1285,13 @@
         }
         if (!best) { log("scan: nothing in range. " + EMPTY[Math.floor(Math.random() * EMPTY.length)]); return; }
         if (best.scanned) { log(best.name + " is already in the log."); return; }
+        take(best, false);
+    }
+    // Into the log, by your hand or by the probe's own.
+    function take(best, unasked) {
         best.scanned = true;
         if (audio) audio.ping();
+        if (unasked) log("auto scan: " + best.name + ".", "hint");
         best.scan.forEach(function (s) { log(s, "scan"); });
         if (best.dose && best.dose.on === "scan") dose(best.dose);
         // Every scan counts, on the chart or past it: a thing missed is missed for good, the probe not
@@ -1205,6 +1301,33 @@
         if (charted >= FULL && !sentAt) report();
         ping = 1;
         save();
+    }
+    // Auto scan: a setting, kept like the sound. With it on, the probe logs whatever comes within
+    // reach without being asked, AUTO days before closest approach, so there is a while of watching
+    // it come first; and anything already inside that and not yet logged (it was turned on late, or
+    // the page was shut) at once. It does nothing while you sleep: the probe wakes you WAKE days
+    // out, which is before AUTO, and the scan happens with you there to see it.
+    var auto = false, autoWait = 0;
+    try { auto = localStorage.getItem("probe-auto") === "on"; } catch (e) { /* off, then */ }
+    function autoLabel() {
+        if (autoButton) { autoButton.setAttribute("aria-pressed", auto ? "true" : "false"); autoButton.textContent = "auto scan: " + (auto ? "on" : "off"); }
+        if (padAuto) padAuto.setAttribute("aria-pressed", auto ? "true" : "false");
+    }
+    function setAuto(on) {
+        auto = !!on; autoWait = 0;
+        try { localStorage.setItem("probe-auto", auto ? "on" : "off"); } catch (e) { /* a visit's worth */ }
+        autoLabel();
+        log(auto ? "auto scan on. whatever comes within reach goes in the log without being asked." : "auto scan off. the log waits to be told.", "hint");
+    }
+    function autoScan(dt) {
+        if (autoWait > 0) { autoWait -= dt; return; }
+        var i, w, dz;
+        for (i = cur; i < cur + 3; i++) {
+            w = waypoint(i); dz = w.t - t;
+            if (w.scanned || dz > AUTO || Math.sqrt(w.ox * w.ox + w.oy * w.oy + dz * dz) >= SCAN) continue;
+            take(w, true); autoWait = 1.5;       // one at a time, if two are owed
+            return;
+        }
     }
     // Home is dead astern. The button goes by where the head is headed, not
     // only where it is, so pressing it during the launch's last look keeps
@@ -1250,6 +1373,9 @@
     // ---- drawing -----------------------------------------------------------
     var W = 960, H = 540, F = 576, DPR = 1, NEAR = 1;
     var cy_ = 1, sy_ = 0, cp_ = 1, sp_ = 0, cam = [0, 0, 0], ping = 0;
+    // How long a tail a mote of dust drags, in the units it moves in: short awake, long asleep, none
+    // with reduced motion. It eases from one to the other, so going to sleep draws the tails out.
+    var TAIL_AWAKE = 7, TAIL_ASLEEP = 15, tail = REDUCED ? 0 : TAIL_AWAKE;
     function resize() {
         DPR = Math.min(2, window.devicePixelRatio || 1);
         var w = Math.max(160, Math.round(stage.clientWidth * DPR)), h = Math.max(120, Math.round(stage.clientHeight * DPR));
@@ -1437,20 +1563,37 @@
             text("home", x, y + k * 3.2 + fs, "center", "rgba(255,233,168,0.9)", fs * 0.9);
             text("a letter takes " + span(t / 10), x, y + k * 3.2 + fs * 2.2, "center", "rgba(255,233,168,0.6)", fs * 0.8);
         }
-        // the dust
-        var speed = asleep ? SLEEP : DRIFT, streak = REDUCED ? 0 : Math.min(60, speed * 0.05);
-        ctx.strokeStyle = "rgba(150,190,255,0.5)"; ctx.fillStyle = "rgba(150,190,255,0.5)"; ctx.lineWidth = thin;
+        // the dust: a mote, and behind it a faint tail lying back the way it came, which is the way
+        // the probe is going. The tail is two strokes, the half by the mote and the whole, so it thins
+        // out behind; awake it is short and faint, asleep long and plain.
+        var deep = Math.max(0, Math.min(1, (tail - TAIL_AWAKE) / (TAIL_ASLEEP - TAIL_AWAKE))), pass, len, x2, y2;
+        ctx.lineWidth = thin;
+        if (tail >= 0.5) {
+            for (pass = 0; pass < 2; pass++) {
+                len = pass ? tail * 0.5 : tail;
+                ctx.strokeStyle = "rgba(150,190,255," + (pass ? 0.16 + 0.16 * deep : 0.13 + 0.17 * deep).toFixed(3) + ")";
+                ctx.beginPath();
+                for (i = 0; i < DUST.length; i += 3) {
+                    toCam(DUST[i], DUST[i + 1], DUST[i + 2]);
+                    if (cam[2] < NEAR) continue;
+                    x = W / 2 + F * cam[0] / cam[2]; y = H / 2 - F * cam[1] / cam[2];
+                    toCam(DUST[i], DUST[i + 1], DUST[i + 2] + len);
+                    if (cam[2] < NEAR) continue;
+                    x2 = W / 2 + F * cam[0] / cam[2]; y2 = H / 2 - F * cam[1] / cam[2];
+                    if ((x < 0 && x2 < 0) || (x > W && x2 > W) || (y < 0 && y2 < 0) || (y > H && y2 > H)) continue;
+                    ctx.moveTo(x, y); ctx.lineTo(x2, y2);
+                }
+                ctx.stroke();
+            }
+        }
+        ctx.fillStyle = "rgba(150,190,255," + (0.5 - 0.25 * deep).toFixed(3) + ")";
         ctx.beginPath();
         for (i = 0; i < DUST.length; i += 3) {
             toCam(DUST[i], DUST[i + 1], DUST[i + 2]);
             if (cam[2] < NEAR) continue;
-            x = W / 2 + F * cam[0] / cam[2]; y = H / 2 - F * cam[1] / cam[2];
-            if (streak < 1) { ctx.rect(x, y, thin, thin); continue; }
-            toCam(DUST[i], DUST[i + 1], DUST[i + 2] + streak);
-            if (cam[2] < NEAR) continue;
-            ctx.moveTo(x, y); ctx.lineTo(W / 2 + F * cam[0] / cam[2], H / 2 - F * cam[1] / cam[2]);
+            ctx.rect(W / 2 + F * cam[0] / cam[2] - thin / 2, H / 2 - F * cam[1] / cam[2] - thin / 2, thin, thin);
         }
-        if (streak < 1) ctx.fill(); else ctx.stroke();
+        ctx.fill();
 
         // whatever is near
         var target = null, td = 0, w, d;
@@ -1472,7 +1615,9 @@
         text(far ? "OUT very" : "OUT " + lightYears(t) + " ly", pad, pad + fs * 1.4, "left", amber, fs);
         text(asleep ? "ASLEEP" : far ? "AWAKE extremely" : "AWAKE", rx, pad, "right", asleep ? "rgba(150,190,255,0.9)" : amber, fs);
         text(far ? "LOGGED all of it" : "LOGGED " + (charted > FULL ? charted : charted + "/" + FULL), rx, pad + fs * 1.4, "right", amber, fs);
-        if (sentAt && !heard && !far) text("REPLY IN " + span(Math.max(0, due() - t)), rx, pad + fs * 2.8, "right", "rgba(143,211,255,0.9)", fs * 0.85);
+        var row = pad + fs * 2.8;
+        if (sentAt && !heard && !far) { text("REPLY IN " + span(Math.max(0, due() - t)), rx, row, "right", "rgba(143,211,255,0.9)", fs * 0.85); row += fs * 1.25; }
+        if (auto && !far) text("AUTO SCAN", rx, row, "right", "rgba(255,176,0,0.55)", fs * 0.85);
         text("HDG " + ("00" + Math.round(deg) % 360).slice(-3) + " " + (pd < 0 ? "-" : "+") + ("0" + Math.abs(pd)).slice(-2), pad, H - pad, "left", "rgba(255,176,0,0.55)", fs * 0.85);
         text("VOID " + seed, W - pad, H - pad, "right", "rgba(255,176,0,0.55)", fs * 0.85);
         if (asleep) text("asleep. the probe will wake you.", W / 2, full ? H / 2 + fs * 4 : H - pad * 2.4, "center", "rgba(150,190,255,0.9)", fs);
@@ -1525,12 +1670,14 @@
             if (!w.seen && dz <= WAKE) { w.seen = true; log(w.near); }
             if (!w.passed && dz <= 0) { w.passed = true; log(w.pass); if (w.dose && w.dose.on === "pass") dose(w.dose); save(); }
         }
+        if (auto && !asleep) autoScan(dt);
         // the last picture: taken where the real one was, about forty times the earth's distance from the sun
         if (!portrait && t >= 2.3) {
             portrait = true;
             log("turned the camera round for a last picture. home is a pale blue point, under a pixel. everybody is on it.");
         }
-        // the dust goes by
+        // the dust goes by, and its tails ease to the length the speed asks for
+        if (!REDUCED) tail += ((asleep ? TAIL_ASLEEP : TAIL_AWAKE) - tail) * Math.min(1, dt * 1.6);
         for (i = 2; i < DUST.length; i += 3) {
             DUST[i] -= speed * dt;
             if (DUST[i] < -220) { DUST[i] += 440; DUST[i - 2] = (Math.random() - 0.5) * 140; DUST[i - 1] = (Math.random() - 0.5) * 140; }
@@ -1617,6 +1764,7 @@
         if (k === "m") { cycleSound(); return; }
         if (k === "c") { cycleClock(); return; }
         if (k === "n") { nextTrack(); return; }
+        if (k === "a") { wakeAudio(); setAuto(!auto); return; }
         if (k === "s" || k === "x" || k === "h" || k === "f") wakeAudio();
         if (k === "s") setSleep(!asleep);
         else if (k === "x") scan();
@@ -1660,12 +1808,14 @@
     if (soundButton) soundButton.addEventListener("click", cycleSound);
     if (padSound) padSound.addEventListener("click", cycleSound);
     if (clockButton) clockButton.addEventListener("click", cycleClock);
-    [sleepButton, scanButton, homeButton, newButton, fullButton, padSleep, padScan, padHome].forEach(function (b) {
+    [sleepButton, scanButton, homeButton, newButton, fullButton, padSleep, padScan, padHome, autoButton, padAuto].forEach(function (b) {
         if (b) b.addEventListener("click", wakeAudio);
     });
     if (trackButton) trackButton.addEventListener("click", nextTrack);
     if (padTrack) padTrack.addEventListener("click", nextTrack);
-    soundLabel(); trackLabel(); clockLabel();
+    if (autoButton) autoButton.addEventListener("click", function () { setAuto(!auto); });
+    if (padAuto) padAuto.addEventListener("click", function () { setAuto(!auto); });
+    soundLabel(); trackLabel(); clockLabel(); autoLabel();
     // A button whose label changes is as wide as its longest label, so that turning one
     // moves nothing else: the type is monospaced, so the longest is the one with most letters.
     function hold(button, labels) {
@@ -1673,6 +1823,7 @@
     }
     hold(sleepButton, ["sleep", "wake"]);
     hold(homeButton, ["look home", "look ahead"]);
+    hold(autoButton, ["auto scan: off", "auto scan: on"]);
     hold(soundButton, ["sound: music", "sound: ship only", "sound: off"]);
     hold(trackButton, TRACK_NAMES.map(function (n) { return "track: " + n; }));
     hold(clockButton, CLOCK_NAME.map(function (n) { return "clock: " + n; }));
@@ -1697,16 +1848,17 @@
     window.addEventListener("pagehide", save);
 
     if (!resume()) launch();
+    loadBoard();
     resize();
     run(true);
 
     // For poking at in the console, and for taking the pictures.
     window.Probe = {
         seed: seed, waypoint: waypoint, met: met,
-        state: function () { return { t: t, asleep: asleep, yaw: yaw, pitch: pitch, charted: charted }; },
+        state: function () { return { t: t, asleep: asleep, yaw: yaw, pitch: pitch, charted: charted, auto: auto }; },
         go: function (days) { t = Math.max(0, days); settle(); },
         look: function (y, p) { aimYaw = null; yaw = y; pitch = p || 0; },
-        sleep: setSleep, scan: scan,
+        sleep: setSleep, scan: scan, auto: setAuto, voyage: voyageLine,
         dose: function (sec) { dose({ sec: sec || 30, wait: 0 }); },
         bulletin: bulletin, mail: function () { return { sentAt: sentAt, due: due(), heard: heard, waiting: inbox.length }; },
         sound: setSound, audio: function () { return audio; }, next: nextTrack, clock: cycleClock

@@ -65,6 +65,18 @@
 @media (prefers-color-scheme: dark) { .probe-page .log .earth { color: #8fd3ff; } }
 @media (prefers-color-scheme: dark) { .probe-page .log .high { color: #ff8be0; } }
 
+/* The board: the longest voyages posted, under the log. */
+.probe-page .board { margin: -10px 0 24px; font: 13px/1.5 var(--mono); color: var(--soft); }
+.probe-page .board .head { margin: 0 0 4px; font: inherit; color: var(--faint); }
+.probe-page .board .post { margin: 6px 0 0; font: inherit; }
+.probe-page .board .post[hidden] { display: none; }
+.probe-page .board .post code { margin-left: 1ch; color: var(--ink); user-select: all; -webkit-user-select: all; overflow-wrap: anywhere; }
+.probe-page .board .post output { margin-left: 1ch; color: var(--faint); }
+.probe-page .board ol { margin: 0; padding-left: 3ch; font: inherit; }
+.probe-page .board li { margin: 0 0 2px; overflow-wrap: anywhere; }
+.probe-page .board li::marker { color: var(--faint); }
+.probe-page .board li.none { list-style: none; margin-left: -3ch; color: var(--faint); }
+
 /* The plaque: a plate with a charter on it. */
 .probe-page .plaque {
     margin: 0 0 30px;
@@ -82,6 +94,7 @@
 @media (max-width: 700px) {
     .probe-page .stage { aspect-ratio: 4 / 3; }
     .probe-page .log { height: 12em; font-size: 12px; }
+    .probe-page .board { font-size: 12px; }
 }
 
 /* Fullscreen without the Fullscreen API (iPhones): the stage pinned over the page. */
@@ -112,7 +125,7 @@ body.filled { overflow: hidden; }
     cursor: pointer;
 }
 .probe-page .unfill[hidden] { display: none; }
-/* The pads: sleep, scan and home, on the stage itself, since full screen leaves the buttons behind. */
+/* The pads: sleep, scan, auto scan and home, on the stage itself, since full screen leaves the buttons behind. */
 .probe-page .pads { display: none; }
 .probe-page .stage:fullscreen .pads, .probe-page .stage.filled .pads {
     display: flex;
@@ -130,7 +143,7 @@ body.filled { overflow: hidden; }
 }
 .probe-page .pads button {
     pointer-events: auto;
-    flex: 1 1 0;            /* five equal pads whatever they say, so a longer word moves nothing */
+    flex: 1 1 0;            /* six equal pads whatever they say, so a longer word moves nothing */
     min-width: 0;
     max-width: 68px;
     height: 44px;
@@ -145,3 +158,4 @@ body.filled { overflow: hidden; }
     cursor: pointer;
 }
 .probe-page .pads button:active { background: rgba(255, 176, 0, 0.25); }
+.probe-page .pads button[aria-pressed="true"] { color: #000; background: rgba(255, 176, 0, 0.8); }   /* auto scan, on */
