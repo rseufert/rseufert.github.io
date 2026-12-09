@@ -115,3 +115,12 @@ them under the presets with their record and the sender's GitHub name, to
 fight or to read. Closing an issue takes a tank out. The programs run only
 inside the interpreter, which is bounded, and the page puts names and
 programs in as text.
+
+## Everybody
+
+Under the status line is a count of the battles fought and the gauntlets
+run by everybody. When the site's counter is on the page the arena tells
+it `arena-battle` when a battle ends and `arena-gauntlet` when a tank has
+run the gauntlet, by name and nothing else, and reads the totals back
+(`siteTally` and `siteTotals` in `_includes/counter.html`). A browser that
+asks not to be tracked has no counter, so it is not counted and has no line.

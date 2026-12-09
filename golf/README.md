@@ -357,6 +357,13 @@ name it was posted under, which links to the card; and the post button says
 when the round just played would take any of them (`wouldTake`). Closing an issue takes a card down. An
 honour system, like the one in the clubhouse.
 
+Under the board is a line for everybody, with or without a card: how many
+rounds have been finished and how many holes in one made. When the site's
+counter is on the page the game tells it `golf-round` and `golf-ace`, by
+name and nothing else, and reads the totals back (`siteTally` and
+`siteTotals` in `_includes/counter.html`). A browser that asks not to be
+tracked has no counter, so it is not counted and has no line.
+
 ## Something in the trees, and the mountain
 
 Some holes (one in five), a while after you reach them (eight to fifty

@@ -214,6 +214,13 @@ game on (a thirtieth of a second a step) and draws once; `Backrooms.enter(level,
 seed)` begins a level at once; `Backrooms.press(code, down)` holds a key;
 `useStatic`, `useChalk`, `visible(x, z)` and `toExit(x, z)`.
 
+The found screen also says how many people it has found so far, and how
+many levels they went down between them. When the site's counter is on the
+page the game tells it `backrooms-found` and `backrooms-level`, by name and
+nothing else, and reads the totals back (`siteTally` and `siteTotals` in
+`_includes/counter.html`). A browser that asks not to be tracked has no
+counter, so it is not counted and is told no number.
+
 ## The wall with the signs
 
 One note on level 0 of every seed is not words but signs, `?800?48480.(‡2‡?650-525‡?4`:

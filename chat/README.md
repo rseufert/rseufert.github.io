@@ -51,6 +51,11 @@ compiles the open ones with `tools/guestbook.py` (the house entry, RICK with
 the chat reads it from raw.githubusercontent.com, falling back to
 `data/guestbook.json`. Close an issue to take an entry out.
 
+After the guest book comes a line for everybody: how many escapes and how
+many deaths. When the site's counter is on the page the dungeon tells it
+`dungeon-escape` and `dungeon-death`, by name and nothing else, and reads
+the totals back (`siteTally` and `siteTotals` in `_includes/counter.html`).
+
 ## Hooks from the other toys
 
 Other components reach into the dungeon rather than the other way round:

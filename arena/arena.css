@@ -26,6 +26,8 @@
 .arena-page .score .bar.heat span { background: #ff0050; }
 .arena-page .score .state { color: var(--faint); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .arena-page .status { color: var(--soft); margin: 0 0 10px; }
+.arena-page .status.tally { color: var(--faint); font-size: 0.9em; }
+.arena-page .status.tally[hidden] { display: none; }
 .arena-page .replay { margin: 0 0 12px; display: flex; align-items: center; gap: 8px; color: var(--soft); }
 .arena-page .replay label { display: flex; align-items: center; gap: 8px; flex: 1; }
 .arena-page .replay input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }
