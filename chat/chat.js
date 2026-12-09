@@ -29,6 +29,8 @@
     // Whether the page carries the counter (_includes/counter.html), so the
     // answers about cookies and trackers say what is so and not what was.
     function counted() { return !!document.querySelector("script[data-goatcounter]"); }
+    // The dungeon tells that counter of a death and of an escape, by name and nothing else (_includes/counter.html).
+    function tally(name, title) { if (window.siteTally) window.siteTally(name, title); }
     // What the visitor is holding, so the hack can be described from where
     // they sit: a desk, a phone in the hand, or a tablet.
     var coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches && window.matchMedia("(hover: none)").matches;
@@ -462,7 +464,7 @@
         }],
         [/\bcookies?\b|\bprivacy\b|\btrack(ing|ers?)?\b|\banalytics\b|\bdata\b|\bstorage\b/, function () {
             return (counted()
-                ? "no cookies. there is a counter, goatcounter, which is told the page, where you came from and how wide your screen is, and nothing that would know you tomorrow: no cookie, no fingerprint, and it keeps no address. the probe also tells it when something is launched or scanned, and not by whom. a browser that asks not to be tracked is not counted. "
+                ? "no cookies. there is a counter, goatcounter, which is told the page, where you came from and how wide your screen is, and nothing that would know you tomorrow: no cookie, no fingerprint, and it keeps no address. the games also tell it when a thing happens, a round played, a probe launched, a death in the dungeon, and not to whom. the number in the footer is its count of everybody. a browser that asks not to be tracked is not counted. "
                 : "no cookies, no analytics. ")
                 + "the probe's log will take a name you type and send it to a sheet at google, with how far you went, but only if you press the button that says so. i keep our chat in your browser's own storage and nowhere else; RESET forgets it. the footer says plain html, no cookies, and it means it.";
         }],
@@ -771,7 +773,7 @@
         if (!lit()) {
             line("It is pitch black. You are likely to be dereferenced by a null pointer.", "sys");
             line("You are dereferenced by a null pointer.", "sys");
-            S.deaths++;
+            S.deaths++; tally("dungeon-death", "dungeon: a death");
             line("*** You have died. *** This is a dungeon with autosave, so you wake in the vault, which smells of 1998. Everything you were carrying, you are still carrying. Perhaps take a light.", "sys");
             S.room = "vault";
             return;
@@ -1062,6 +1064,11 @@
             });
             line(rows.join("\n"), "art");
             line(entries.length + " signed. SIGN to add yours.", "sys");
+            if (window.siteTotals) window.siteTotals(["dungeon-escape", "dungeon-death"]).then(function (n) {
+                if (!n || !(n["dungeon-escape"] || n["dungeon-death"])) return;
+                var e = n["dungeon-escape"], d = n["dungeon-death"];
+                line("everybody, so far: " + e.toLocaleString("en-US") + (e === 1 ? " escape, " : " escapes, ") + d.toLocaleString("en-US") + (d === 1 ? " death." : " deaths."), "sys", false);
+            });
         }
         fetch("https://raw.githubusercontent.com/rseufert/rseufert.github.io/sky-data/guestbook.json", { cache: "no-cache" })
             .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
@@ -1087,7 +1094,7 @@
             case "talk": case "ask": case "say": case "speak": case "tell": case "sing": return talk();
             case "open": case "unlock": return examine(rest.length ? rest : ["door"]);
             case "reboot": case "restart": return has("token") && S.room === "dev" ? escape() : line(S.room === "dev" ? "reality# reboot\npermission denied. the sticky note sighs." : "You can't reboot from here. Reality is west of the bank.");
-            case "swim": case "jump": case "dive": if (S.room === "river") { S.deaths++; S.room = "dash"; return line("You swim. The river is a sparkline. You are a data point now, briefly, and then you are on the dashboard, wet, and alive, which the heron notes.", "sys"); } return line("Not here.");
+            case "swim": case "jump": case "dive": if (S.room === "river") { S.deaths++; tally("dungeon-death", "dungeon: a death"); S.room = "dash"; return line("You swim. The river is a sparkline. You are a data point now, briefly, and then you are on the dashboard, wet, and alive, which the heron notes.", "sys"); } return line("Not here.");
             case "help": case "?": case "commands": return line("Verbs the old parser knows: LOOK, EXAMINE thing, TAKE thing, DROP thing, INVENTORY, GO north (or just N, S, E, W, U, D, OUT), USE thing, GIVE thing, TALK, MAP, HINT, SCORE, RESET. And one or two it won't admit to, one of which is a way down.", "sys");
             case "hint": case "hints": case "clue": return hint();
             case "map": return map();
@@ -1192,6 +1199,7 @@
             if (name.toLowerCase() === "reset") return reset();
             S.name = name;
             S.stage = "escaped";
+            tally("dungeon-escape", "dungeon: an escape");
             save();
             var list = record(name), mine = null;
             list.forEach(function (e) { if (e.name === name && !mine) mine = e; });

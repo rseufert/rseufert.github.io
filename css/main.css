@@ -228,6 +228,11 @@ footer p {
     color: var(--faint);
     line-height: 1.6em;
 }
+/* The visitor counter: an odometer, as a page had in 1997. Black boxes and green figures in either scheme. */
+footer .hits[hidden] { display: none; }
+footer .odo { display: inline-block; vertical-align: middle; margin: 2px 0 2px 2px; padding: 1px; background: #777; border: 1px solid #333; line-height: 1; white-space: nowrap; }
+footer .odo b { display: inline-block; min-width: 1.5ch; margin: 0 1px 0 0; padding: 2px 1px 1px; background: #000; color: #39ff14; font: bold 1.05em/1.1 var(--mono); text-align: center; }
+footer .odo b:last-child { margin-right: 0; }
 
 ul.posts {
     margin: 20px auto 40px;

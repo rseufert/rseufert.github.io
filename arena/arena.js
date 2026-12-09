@@ -76,6 +76,19 @@
             if (wantSent === key) { load(t.source); wantSent = null; }
         });
     }
+    // What everybody has fought, counted without knowing who: the site's counter (_includes/counter.html)
+    // is told that a battle ended or a tank ran the gauntlet, by name and nothing else, and the totals
+    // go under the status line. A browser that asks not to be tracked has no counter, and no line.
+    function tally(name, title) { if (window.siteTally) window.siteTally(name, title); }
+    window.addEventListener("load", function () {
+        var out = $("arena-tally");
+        if (out && window.siteTotals) window.siteTotals(["arena-battle", "arena-gauntlet"]).then(function (n) {
+            if (!n || !n["arena-battle"]) return;
+            var b = n["arena-battle"], g = n["arena-gauntlet"];
+            out.textContent = "everybody, so far: " + b.toLocaleString("en-US") + (b === 1 ? " battle" : " battles") + " fought" + (g ? " · " + g.toLocaleString("en-US") + (g === 1 ? " gauntlet" : " gauntlets") + " run" : "") + ".";
+            out.hidden = false;
+        });
+    });
     function fetchSent() {
         fetch("https://raw.githubusercontent.com/rseufert/rseufert.github.io/sky-data/tanks.json", { cache: "no-cache" })
             .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
@@ -187,6 +200,7 @@
             statusEl.textContent = "the gauntlet: " + g.done + " of " + g.total + " duels, " + g.wins + " won.";
             if (!g.over) { setTimeout(turn, 0); return; }
             running = null;
+            tally("arena-gauntlet", "arena: a gauntlet run");
             $("arena-send").disabled = false;
             if (g.ok) offer(g);
             else statusEl.textContent = g.name + " won " + g.wins + " of " + g.total + (g.faults.length ? ", and faulted (" + g.faults[0] + ")" : "") + ". it needs " + G.BAR + " without a fault to be listed.";
@@ -275,6 +289,7 @@
         if (match.over) {
             if (playing) {
                 playing = false;
+                tally("arena-battle", "arena: a battle");
                 $("arena-pause").textContent = "resume";
                 statusEl.textContent = match.winner ? match.winner.name + " wins, after " + Math.round(match.tick / 60) + " seconds." : "nobody wins. everybody burned.";
                 after = 120;

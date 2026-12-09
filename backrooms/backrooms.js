@@ -589,12 +589,21 @@
         ctx.fillText(ghosts.length ? "tab: watch one of them. `: back down." : "no recordings on this floor yet. the next one found here will be the first. `: back down.", 14, H - 14);
         ctx.globalAlpha = 1;
     }
+    // What everybody has met down here, counted without knowing who: the site's counter
+    // (_includes/counter.html) is told of a finding and of a level gone down, by name and nothing
+    // else, and the found screen says how many. A browser that asks not to be tracked has no counter.
+    function tally(name, title) { if (window.siteTally) window.siteTally(name, title); }
+    var everybody = null;
+    window.addEventListener("load", function () {
+        if (window.siteTotals) window.siteTotals(["backrooms-found", "backrooms-level"]).then(function (n) { everybody = n; });
+    });
     function found() {
         mode = "found"; modeClock = 0;
         keepGhost();
         foundHere++;
         if (saved.descent) saved.descent.found++;
         saved.deaths++; save();
+        tally("backrooms-found", "backrooms: found");
         if (audio) audio.found();
         say("", 0);
     }
@@ -777,6 +786,7 @@
         var ks = Object.keys(saved.times); if (ks.length > 300) delete saved.times[ks[0]];
         var D = saved.descent;
         if (D && D.seed === saved.seed) { D.deepest = Math.max(D.deepest, L.level + 1); offerDescent(D); }
+        tally("backrooms-level", "backrooms: a level down");
         save();
         if (audio) audio.drop();
     }
@@ -1180,6 +1190,11 @@
         ctx.font = "13px " + MONO; ctx.fillStyle = "#fff";
         ctx.fillText(foundHere >= UP && L.level > 0 ? "three times on this level. it takes you back up one." : "it puts you back at the start. it does not put you back the same.", W / 2, H / 2 + 50);
         if (lastGhost && lastGhost.level === L.level && t > 0.8) ctx.fillText("your last thirty seconds stay here, walking.", W / 2, H / 2 + 72);
+        if (everybody && everybody["backrooms-found"] && t > 1.4) {
+            var f = everybody["backrooms-found"], d = everybody["backrooms-level"];
+            ctx.fillStyle = "rgba(255,255,255,0.6)";
+            ctx.fillText("it has found " + f.toLocaleString("en-US") + (f === 1 ? " person" : " people") + " so far" + (d ? ", " + d.toLocaleString("en-US") + (d === 1 ? " level" : " levels") + " down between them." : "."), W / 2, H / 2 + 94);
+        }
         ctx.globalAlpha = 1;
     }
     function dropScreen() {

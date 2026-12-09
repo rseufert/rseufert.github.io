@@ -4,11 +4,17 @@ when it does not. No cookie and no storage: GoatCounter tells visits apart by
 a salted hash of the address and browser that it throws away each day, and
 the site asks it for nothing more than the page, and on the probe three
 things by name: a launch, a scan, and ten light-years gone (probe/probe.js,
-which also reads the totals back). The path sent is the
+which also reads the totals back). The other toys do the same through
+siteTally, below: golf a round and a hole in one, the backrooms a finding
+and a level, the arena a battle and a gauntlet, the dungeon a death and an
+escape. Each is a name and nothing else, and siteTotals reads the counts
+back from the counter's public counts. The footer's visitor count is the
+site's total, read the same way. The path sent is the
 pathname only, and the referrer is cut at its query string; neither the
 query nor the hash goes, so a chart kept in a temple room's address stays
 in the address. A browser that asks not to be
-tracked (Do Not Track or Global Privacy Control) is not counted. On
+tracked (Do Not Track or Global Privacy Control) is not counted, and is
+not asked for the counts either, so its footer has no number. On
 localhost and in a frame count.js already declines on its own.
 {%- endcomment -%}
 {%- if site.goatcounter and site.goatcounter != "" %}
@@ -23,6 +29,48 @@ localhost and in a frame count.js already declines on its own.
         path: function () { return location.pathname || "/"; },
         referrer: function (r) { return (r || "").split(/[?#]/)[0]; }
     };
+    // A toy says a thing happened: siteTally("golf-round", "golf: a round"). It is sent as an event,
+    // the name standing in for the page, with no referrer, and every one counted, not one a visit.
+    var base = "https://{{ site.goatcounter }}.goatcounter.com", owed = [], ready = false;
+    function nothing() { return ""; }
+    function settle() {
+        var g = window.goatcounter, o;
+        if (!ready || !g || typeof g.count !== "function") return;
+        while (owed.length) {
+            o = owed.shift();
+            try { g.count({ path: o[0], title: o[1], referrer: nothing, event: true, no_session: true }); } catch (e) { /* uncounted */ }
+        }
+    }
+    window.siteTally = function (name, title) {
+        if (!/^[a-z][a-z0-9-]{1,39}$/.test(name) || owed.length >= 40) return;
+        owed.push([name, String(title || name).slice(0, 80)]);
+        settle();
+    };
+    // The counts back, as { name: number }: nought for a thing nobody has done yet, null if any did not come.
+    // The counter keeps its answers for up to four hours, so a thing just done does not show at once.
+    function ask(name) {
+        return fetch(base + "/counter/" + encodeURIComponent(name) + ".json").then(function (r) {
+            return r.ok ? r.json().then(function (j) { return parseInt(String(j.count).replace(/\D/g, ""), 10) || 0; }) : (r.status === 404 ? 0 : null);
+        });
+    }
+    window.siteTotals = function (names) {
+        if (!window.fetch || !window.Promise) return { then: function () {} };
+        return Promise.all(names.map(ask)).then(function (n) {
+            var out = {}, i;
+            for (i = 0; i < names.length; i++) { if (n[i] === null) return null; out[names[i]] = n[i]; }
+            return out;
+        }).catch(function () { return null; });
+    };
+    // The footer's visitor counter, the way a page had one in 1997: the site's total, six figures, each in its own box.
+    var hits = document.getElementById("hits"), odo = document.getElementById("hits-n");
+    if (hits && odo && window.fetch) ask("TOTAL").then(function (n) {
+        if (!n) return;
+        var digits = String(n), i, b;
+        while (digits.length < 6) digits = "0" + digits;
+        for (i = 0; i < digits.length; i++) { b = document.createElement("b"); b.textContent = digits.charAt(i); odo.appendChild(b); }
+        odo.setAttribute("aria-label", String(n));
+        hits.hidden = false;
+    }).catch(function () { /* no number */ });
     var s = document.createElement("script");
     s.async = true;
     s.src = "https://gc.zgo.at/count.js";
@@ -30,6 +78,7 @@ localhost and in a frame count.js already declines on its own.
     s.onload = function () {
         var g = window.goatcounter, data = g.get_data;
         g.get_data = function (v) { var d = data(v); d.q = ""; return d; };
+        ready = true; settle();
         if (document.visibilityState === "visible") g.count();
         else document.addEventListener("visibilitychange", function once() {
             if (document.visibilityState !== "visible") return;

@@ -32,14 +32,27 @@ keeps the footer honest; rickbot looks for the script before it answers about
 trackers. The dashboard is at `CODE.goatcounter.com`, and can be made public
 there.
 
-One page tells it more than the page. The probe sends three events through
-the same script, by name only: `probe-launch`, `probe-scan` and `probe-ly10`
-(ten light-years gone), each counted every time and with no referrer. It
-shows their totals under its board, read from the counter's public counts
-at `CODE.goatcounter.com/counter/NAME.json`. Those are off until "Allow
-adding visitor counts on your website" is ticked in GoatCounter's site
-settings, which makes the count of any page public to anyone who asks for
-it; while it is off the probe's line stays hidden.
+The games tell it more than the page: that a thing happened, by name and
+nothing else, each counted every time and with no referrer. The include
+gives them two functions for it. `siteTally(name, title)` sends an event,
+and `siteTotals([names])` reads the counts back from the counter's public
+counts at `CODE.goatcounter.com/counter/NAME.json`, which are on only while
+"Allow adding visitor counts on your website" is ticked in GoatCounter's
+site settings (that makes the count of any page public to anyone who asks).
+
+| toy | events | where the totals show |
+|---|---|---|
+| probe | `probe-launch`, `probe-scan`, `probe-ly10` | under its board |
+| golf | `golf-round`, `golf-ace` | under the clubhouse board |
+| backrooms | `backrooms-found`, `backrooms-level` | on the found screen |
+| arena | `arena-battle`, `arena-gauntlet` | under the status line |
+| dungeon | `dungeon-escape`, `dungeon-death` | after the guest book |
+
+The footer's "you are visitor no." is the site's total from the same place
+(`TOTAL`), six figures in boxes. GoatCounter keeps its answers for up to
+four hours, so none of these moves at once. A browser that asks not to be
+tracked has no counter on its page: it is not counted, not asked, and its
+footer has no number.
 
 The probe is also the one page that will send something a visitor typed.
 When `probe_sheet:` in `_config.yml` names a script in front of a Google

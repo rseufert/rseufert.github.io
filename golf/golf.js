@@ -917,6 +917,7 @@
         scores[holeNo] = n;
         var diff = n - hole.par;
         if (n === 1) flag("ace" + (holeNo + 1));
+        if (n === 1) tally("golf-ace", "golf: a hole in one");
         if (n === 1) saved.career.aces++; else if (diff <= -2) saved.career.eagles++; else if (diff === -1) saved.career.birdies++;
         if (diff < 0) save();
         var word = n === 1 ? "HOLE IN ONE" : diff <= -3 ? "ALBATROSS" : diff === -2 ? "EAGLE" : diff === -1 ? "BIRDIE" : diff === 0 ? "PAR" : diff === 1 ? "BOGEY" : diff === 2 ? "DOUBLE BOGEY" : "+" + diff;
@@ -976,6 +977,7 @@
         var newBest = best == null || t < best;
         if (newBest) saved.best[seed] = t;
         saved.rounds++;
+        tally("golf-round", "golf: a round");
         roundRecords();
         var keys = Object.keys(saved.best);
         if (keys.length > 60) delete saved.best[keys.sort()[0]];
@@ -1202,6 +1204,19 @@
     // The cards posted as issues, compiled onto the sky-data branch by
     // tools/cards.py: each player's best on each course. Fetched once, shown
     // under the card at the end of a round and from the bar.
+    // What everybody has done, counted without knowing who: the site's counter (_includes/counter.html)
+    // is told that a round was finished or a hole in one made, by name and nothing else, and its
+    // totals go under the board. A browser that asks not to be tracked has no counter, so none of this.
+    function tally(name, title) { if (window.siteTally) window.siteTally(name, title); }
+    var everybody = null;
+    window.addEventListener("load", function () {
+        if (window.siteTotals) window.siteTotals(["golf-round", "golf-ace"]).then(function (n) { everybody = n; });
+    });
+    function everybodyHtml() {
+        if (!everybody || !everybody["golf-round"]) return "";
+        var r = everybody["golf-round"], a = everybody["golf-ace"];
+        return "<p class=\"small\">everybody, so far: " + r.toLocaleString("en-US") + (r === 1 ? " round" : " rounds") + " played" + (a ? " · " + a.toLocaleString("en-US") + (a === 1 ? " hole in one" : " holes in one") : "") + ".</p>";
+    }
     var board = null;
     function fetchBoard() {
         if (!window.fetch) return;
@@ -1209,7 +1224,7 @@
     }
     function esc(x) { return String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
     function boardHtml(forSeed, mine) {
-        if (!board) return "<p class=\"small\">the board has not come down from the clubhouse; it is read from the sky-data branch, once.</p>";
+        if (!board) return "<p class=\"small\">the board has not come down from the clubhouse; it is read from the sky-data branch, once.</p>" + everybodyHtml();
         var here = board.filter(function (c) { return c.seed === forSeed; }).sort(function (a, b) { return a.total - b.total || (a.when < b.when ? -1 : 1); });
         var name = NAMES[forSeed % NAMES.length], out = "<h3>THE BOARD · " + esc(name.toUpperCase()) + (forSeed === today() ? " · TODAY" : " · " + forSeed) + "</h3>";
         if (!here.length) out += "<p class=\"small\">nobody has posted a card on this course" + (mine != null ? "; yours would be the first" : "") + ". an honour system, like the one in the clubhouse.</p>";
@@ -1221,7 +1236,7 @@
         }
         var anywhere = board.slice().sort(function (a, b) { return a.toPar - b.toPar || a.total - b.total; }).slice(0, 5);
         if (anywhere.length) out += "<p class=\"small\">best anywhere: " + anywhere.map(function (c) { return esc(c.by) + " " + toPar(c.toPar) + " on " + esc(c.course); }).join(" · ") + ".</p>";
-        return out;
+        return out + everybodyHtml();
     }
     function showBoard(forSeed, mine) {
         if (!veilBoard) return;
