@@ -1,0 +1,66 @@
+name: the boards
+
+# The games post their results to the site's log, a Google Sheet behind a
+# script (tools/sheet.gs), with nobody signing in to anything: a card from
+# golf, a ghost or a descent from the backrooms, a signature from rickbot's
+# dungeon, a tank from the arena, a voyage from the probe (js/log.js). Nothing
+# tells GitHub when a row is added, so this runs on the hour, asks the script
+# for each page of the sheet, checks every row again (a card against its
+# course, a tank by refighting it), and commits the boards to the sky-data
+# branch beside sky.json, since master is protected; the pages read them from
+# raw.githubusercontent.com. A tool whose page did not come writes nothing,
+# and its board stays as it was. Deleting a row in the sheet takes a thing
+# down. Nothing in a row is run, except a tank's program inside the arena's
+# own bounded interpreter.
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sky-data            # the sky workflow pushes the same branch
+  cancel-in-progress: false
+
+jobs:
+  compile:
+    name: make up the boards
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+      - name: read the sheet
+        run: |
+          mkdir -p "$RUNNER_TEMP/boards"
+          for board in voyages cards ghosts guestbook tanks; do
+            python "tools/$board.py" --out "$RUNNER_TEMP/boards/$board.json" || echo "::warning::$board was not made up this hour"
+          done
+      - name: commit to sky-data if changed
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898338+github-actions[bot]@users.noreply.github.com"
+          if git fetch --depth 1 origin sky-data; then
+            git worktree add -B sky-data "$RUNNER_TEMP/branch" FETCH_HEAD
+          else
+            git worktree add --orphan -b sky-data "$RUNNER_TEMP/branch"
+          fi
+          for made in "$RUNNER_TEMP"/boards/*.json; do
+            [ -e "$made" ] || continue
+            cp "$made" "$RUNNER_TEMP/branch/"
+            git -C "$RUNNER_TEMP/branch" add "$(basename "$made")"
+          done
+          cd "$RUNNER_TEMP/branch"
+          if git diff --cached --quiet; then
+            echo "no change"
+            exit 0
+          fi
+          git commit -m "Make up the boards"
+          git push origin sky-data

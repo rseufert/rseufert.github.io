@@ -27,11 +27,12 @@ url: https://rickseufert.com
 # the script, which keeps no cookie and sends the page, the referrer and the
 # screen width, never the query string or the hash. See the README.
 goatcounter: "rickseufert"
-# The probe's log for travellers with no GitHub account: the address of the
-# script in front of a Google Sheet (tools/probe-sheet.gs says how to make
-# it), https://script.google.com/macros/s/.../exec. Empty, and the page
-# offers only the issue and the tool reads only its comments.
-probe_sheet: "https://script.google.com/macros/s/AKfycbwcUCsC-bMWwMkmHsXfYrnx3cIZ_AHoMTUikn9MkXHsrtscKIfnRapPT3cCoiFoT6Up0g/exec"
+# The site's log: the address of the script in front of a Google Sheet
+# (tools/sheet.gs says how to make it), https://script.google.com/macros/s/.../exec.
+# The games post their results to it under a name, with nobody signing in,
+# and the tools read it each hour to make the boards. Empty, and no page
+# offers to post anything and the tools read nothing.
+sheet: "https://script.google.com/macros/s/AKfycbwcUCsC-bMWwMkmHsXfYrnx3cIZ_AHoMTUikn9MkXHsrtscKIfnRapPT3cCoiFoT6Up0g/exec"
 # Repo tooling, not site content. Setting exclude replaces Jekyll's default
 # list (Gemfile, node_modules, vendor...), none of which this repo has.
 exclude: [README.md, tools, LICENSE, arena/README.md, arena/arena_test.js, arena/arena_lab.js, arena/lab, backrooms/README.md, chat/README.md, dashboard/README.md, julia/README.md, intro/README.md, city/README.md, golf/README.md, temple/README.md, paper/README.md, probe/README.md]

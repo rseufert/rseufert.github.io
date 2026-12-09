@@ -13,8 +13,10 @@
 			<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 			<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 			<link rel="alternate" type="application/atom+xml" title="Rick Seufert's Blog" href="/blog/atom.xml">
+			<!-- the site's log: how a game posts a result, when _config.yml names a sheet (js/log.js) -->
+			<script src="/js/log.js?v={{ site.time | date: '%s' }}"></script>
 		</head>
-		<body>
+		<body{% if site.sheet and site.sheet != "" %} data-sheet="{{ site.sheet | escape }}"{% endif %}>
 			<!-- Two rows: the work, then the play. ~ is home, as it is at a prompt.
 			     The page you are on is marked (aria-current), by the start of its address.
 			     On a phone the play row folds behind [play], a checkbox and no script. -->

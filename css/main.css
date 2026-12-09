@@ -228,6 +228,20 @@ footer p {
     color: var(--faint);
     line-height: 1.6em;
 }
+/* A game's form for the site's log (js/log.js): a name, a button and the answer, in whatever type and colour it sits in. */
+form.log-post { display: block; margin: 6px 0 0; font: inherit; color: inherit; }
+form.log-post[hidden] { display: none; }
+form.log-post label { opacity: 0.8; }
+form.log-post input, form.log-post button {
+    font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 2px; padding: 1px 6px; margin: 0 0 0 0.5ch; max-width: 100%;
+}
+form.log-post input { width: 14ch; }
+form.log-post button { cursor: pointer; }
+form.log-post button[disabled] { opacity: 0.5; cursor: default; }
+form.log-post button:hover, form.log-post input:focus { border-color: var(--accent); color: var(--accent); outline: none; }
+form.log-post input:focus-visible, form.log-post button:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+form.log-post output { margin-left: 1ch; opacity: 0.8; }
+
 /* The visitor counter: an odometer, as a page had in 1997. Black boxes and green figures in either scheme. */
 footer .hits[hidden] { display: none; }
 footer .odo { display: inline-block; vertical-align: middle; margin: 2px 0 2px 2px; padding: 1px; background: #777; border: 1px solid #333; line-height: 1; white-space: nowrap; }

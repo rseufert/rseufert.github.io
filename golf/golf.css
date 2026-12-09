@@ -171,3 +171,10 @@ body.filled { overflow: hidden; }
 .golf-page .veil a.button { display: inline-block; font: 13px var(--mono); color: #8fe7ff; background: #000; border: 1px solid #8fe7ff; padding: 8px 18px; text-decoration: none; letter-spacing: 0.05em; }
 .golf-page .veil a.button:hover { background: #8fe7ff; color: #000; }
 .golf-page .veil a.button[hidden] { display: none; }
+.golf-page .veil .post { margin: 0 0 14px; font: 13px var(--mono); color: #8fe7ff; max-width: 460px; }
+.golf-page .veil .post[hidden] { display: none; }
+.golf-page .veil .post form.log-post { margin: 0; }
+.golf-page .veil .post form.log-post button { padding: 6px 14px; letter-spacing: 0.05em; }
+.golf-page .veil .post form.log-post button:hover { background: #8fe7ff; color: #000; border-color: #8fe7ff; }
+.golf-page .veil .post form.log-post input:focus { color: #fff; border-color: #fff; }
+.golf-page .veil .post form.log-post output { display: block; margin: 6px 0 0; color: #c9c9d1; }

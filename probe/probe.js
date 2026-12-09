@@ -757,41 +757,25 @@
     }
 
     // ---- the board ---------------------------------------------------------
-    // The longest voyages, and how much each logged. There is one log for everybody, an issue on
-    // this site's repository (LOG), and a voyage goes into it as a comment carrying one line,
+    // The longest voyages, and how much each logged. A voyage is one line,
     //     pv1:SEED:DAYS:SCANS:CHECK
     // the sky, how many mission days out, how many things scanned, and a check word over the
     // rest (FNV-1a with a phrase on the end, in base 36) so that a number changed by hand no
     // longer adds up. The source is public, so it is no secret: an honour system with a lock on
-    // the door. A page cannot write a comment for anyone, so the link copies the line and opens
-    // the log, and the traveller pastes it. A workflow reads the comments into voyages.json on
-    // the sky-data branch, each traveller's longest, longest first (tools/voyages.py), rewrites
-    // the board at the top of the issue, and the page reads the file.
-    //
-    // That wants a GitHub account. For a traveller without one there is a second way, when the
-    // site has it set up (probe_sheet in _config.yml, which the page carries as data-sheet): a
-    // name typed here and the same line are posted to a script in front of a Google Sheet that
-    // only its owner can open (tools/probe-sheet.gs). The script checks both and writes a row;
-    // the same workflow reads the rows each hour, checks them again, and puts each name's
-    // longest on the board, without a link. Nothing goes to it until the button is pressed, and
-    // then the name, the line and nothing else: no cookie and no referrer.
+    // the door. Once a voyage is a year out the page offers to log it under a name: the name and
+    // the line go to the site's log, a Google Sheet behind a script (js/log.js, tools/sheet.gs),
+    // and nobody signs in to anything. A workflow reads the sheet's rows each hour into
+    // voyages.json on the sky-data branch, each name's longest, longest first (tools/voyages.py),
+    // and the page reads the file. Nothing goes until the button is pressed, and then the name,
+    // the line and nothing else.
     var RAW = "https://raw.githubusercontent.com/rseufert/rseufert.github.io/sky-data/";
-    var LOG = "https://github.com/rseufert/rseufert.github.io/issues/211";
-    var postRow = document.getElementById("probe-post-row"), lineOut = document.getElementById("probe-line"), copiedOut = document.getElementById("probe-copied");
-    var SHEET = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,200}\/exec$/, NAMED = /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,11}$/, NAME_KEY = "probe-name";
-    var sheet = boardEl && boardEl.parentNode ? boardEl.parentNode.getAttribute("data-sheet") || "" : "";
-    if (!SHEET.test(sheet) || !window.fetch) sheet = "";       // an Apps Script web app or nothing
-    var nameRow = document.getElementById("probe-name-row"), nameIn = document.getElementById("probe-name"), namedOut = document.getElementById("probe-named"), sending = false;
-    // What the script answers is one word; this is what each means here.
-    var SAID = {
-        name: "a name is one to twelve letters or figures. spaces, dots and dashes will do inside it.",
-        voyage: "the log would not take that voyage.",
-        busy: "the log is busy. try again in a minute.",
-        full: "the log is full.",
-        none: "the log did not answer."
-    };
+    var postRow = document.getElementById("probe-post-row"), NAMED = /^[A-Za-z0-9][A-Za-z0-9 ._-]{0,11}$/;
+    var postForm = postRow && window.SiteLog ? window.SiteLog.form({
+        kind: "voyage", button: "log it",
+        data: function () { return t >= YEAR ? { line: voyageLine() } : null; }
+    }) : null;
+    if (postForm) postRow.appendChild(postForm);
     var board = null, mostLogged = null;       // null until it has come, then a list, possibly empty; and the voyage that logged the most
-    var held = 0;                               // until when the line shown stays as it was copied, so what is on the page is what is on the clipboard
     function checkWord(str) {
         var h = 0x811c9dc5, s = str + "|one mind, one dish, one plaque";
         for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
@@ -802,64 +786,28 @@
         return core + ":" + checkWord(core);
     }
     function things(n) { return n + (n === 1 ? " scan" : " scans"); }
-    // The link and the line beside it, rewritten whenever the voyage is saved, so what is logged is the voyage as it
-    // stands; except for a minute and a half after the link is pressed, when the line holds still to be pasted.
+    // What there is to log, rewritten whenever the voyage is saved, so it is the voyage as it stands; shown once
+    // the voyage is a year out and the site has a log to post to.
     function offerVoyage() {
         if (!postLink || !postRow) return;
-        if (nameRow) nameRow.hidden = !sheet || t < YEAR;
-        if (t < YEAR) { postRow.hidden = true; return; }       // a year out before it is a voyage
-        var days = Math.floor(t), what = lightYears(days) + " ly out, " + things(charted), line = voyageLine();
-        var longest = board && board.length ? board[0].days : 0;
-        var say = "log this voyage: " + what + (board && days > longest ? (longest ? ". it would be the longest" : ". it would be the first") : "");
+        if (t < YEAR || !postForm || postForm.hidden) { postRow.hidden = true; return; }
+        var days = Math.floor(t), longest = board && board.length ? board[0].days : 0;
+        var say = "log this voyage: " + lightYears(days) + " ly out, " + things(charted) + (board && days > longest ? (longest ? ". it would be the longest" : ". it would be the first") : "");
         if (postLink.textContent !== say) postLink.textContent = say;
-        if (performance.now() > held) {
-            if (lineOut && lineOut.textContent !== line) lineOut.textContent = line;
-            if (copiedOut && copiedOut.textContent) copiedOut.textContent = "";
-        }
-        postLink.href = LOG;
         postRow.hidden = false;
     }
-    // The click opens the log in another tab by itself, being a link; this puts the line on the clipboard on the way.
-    if (postLink) postLink.addEventListener("click", function () {
-        var line = voyageLine(), ok = "copied. paste it as a comment on the log.", no = "copy the line, and paste it as a comment on the log.";
-        if (lineOut) lineOut.textContent = line;
-        held = performance.now() + 90000;       // a minute and a half to get there and paste it, or to select it by hand
-        if (!copiedOut) return;
-        if (!navigator.clipboard || !navigator.clipboard.writeText) { copiedOut.textContent = no; return; }
-        navigator.clipboard.writeText(line).then(function () { copiedOut.textContent = ok; }, function () { copiedOut.textContent = no; });
-    });
-    // The other way in: a name and the line, to the sheet. The answer is one word.
-    if (nameIn) { try { nameIn.value = localStorage.getItem(NAME_KEY) || ""; } catch (e) { /* no name kept */ } }
-    if (nameRow && nameIn && namedOut) nameRow.addEventListener("submit", function (e) {
-        e.preventDefault();
-        if (!sheet || sending || t < YEAR) return;
-        var name = nameIn.value.replace(/\s+/g, " ").trim(), line = voyageLine();
-        if (!NAMED.test(name)) { namedOut.textContent = SAID.name; return; }
-        try { localStorage.setItem(NAME_KEY, name); } catch (err) { /* asked again next time */ }
-        sending = true; namedOut.textContent = "sending.";
-        // A plain-text body, so the browser asks no leave first; the script reads it as JSON. No cookie goes, and no referrer.
-        fetch(sheet, { method: "POST", body: JSON.stringify({ name: name, line: line }), headers: { "Content-Type": "text/plain;charset=utf-8" }, credentials: "omit", referrerPolicy: "no-referrer" })
-            .then(function (r) { return r.json(); })
-            .then(function (j) {
-                namedOut.textContent = j && j.ok === true ? "logged as " + name + ". the board is made up each hour." : SAID[j && j.why] || SAID.none;
-            })
-            .catch(function () { namedOut.textContent = SAID.none; })
-            .then(function () { sending = false; });
-    });
-    // A voyage on the board is a login's, with its comment to link to, or a name's from the sheet, with nothing.
+    // A voyage on the board: a name from the log, how far, and how many scans.
     function fit(v) {
-        return !!v && typeof v.by === "string" && v.days >= YEAR && v.days < 1e9 && v.scans >= 0 && v.scans < 1e6
-            && (v.src === "sheet" ? !v.url && NAMED.test(v.by) : /^https:\/\/github\.com\//.test(v.url || ""));
+        return !!v && typeof v.by === "string" && NAMED.test(v.by) && v.days >= YEAR && v.days < 1e9 && v.scans >= 0 && v.scans < 1e6;
     }
-    function same(a, b) { return a.by === b.by && a.days === b.days && a.seed === b.seed && a.url === b.url && a.src === b.src; }
+    function same(a, b) { return a.by === b.by && a.days === b.days && a.seed === b.seed; }
     function showBoard() {
         if (!boardEl) return;
         boardEl.textContent = "";
         var most = mostLogged, shown = false;
         function row(v, lead) {
-            var li = document.createElement("li"), a = document.createElement(v.url ? "a" : "span"), top = most && same(v, most);
-            a.textContent = v.by;
-            if (v.url) a.href = v.url; else a.className = "name";
+            var li = document.createElement("li"), a = document.createElement("span"), top = most && same(v, most);
+            a.textContent = v.by; a.className = "name";
             if (lead) li.appendChild(document.createTextNode(lead));
             li.appendChild(a);
             li.appendChild(document.createTextNode(" · " + lightYears(v.days) + " ly · " + met(v.days) + " · " + things(v.scans) + (top && !lead && board.length > 1 ? ", the most" : "") + " · void " + v.seed));

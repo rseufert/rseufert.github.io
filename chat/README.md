@@ -9,7 +9,7 @@ text adventure through a dungeon made of the site.
 | --- | --- |
 | `chat.js` | the whole thing: the bot, the dungeon, the ending; loaded by the layout on every page |
 | `chat.css` | the window, the tab, the wave, the glitch; linked by the layout |
-| `tools/guestbook.py`, `.github/workflows/guestbook.yml` | the guest book, compiled from issues |
+| `tools/guestbook.py`, `.github/workflows/logs.yml` | the guest book, compiled from the site's log |
 | `data/guestbook.json` | the guest book's fallback copy on master |
 
 ## Stages
@@ -44,12 +44,16 @@ says "one counter" when there is one and "no tracker" when there is not.
 
 ## The guest book
 
-Web 0.9 style, shared. `SIGN` opens a prefilled GitHub issue on this repo
-titled `guestbook: NAME`. `guestbook.yml` runs on issue events and daily,
-compiles the open ones with `tools/guestbook.py` (the house entry, RICK with
-69,420,000 points, first) into `guestbook.json` on the `sky-data` branch, and
-the chat reads it from raw.githubusercontent.com, falling back to
-`data/guestbook.json`. Close an issue to take an entry out.
+Shared, with nobody signing in to anything. `SIGN` asks for a message
+(`NONE` for none, `CANCEL` to leave it) and sends it, with the name given
+on the way out, the moves, the deaths and the time, to the site's log, a
+Google Sheet behind a script (`js/log.js`, `tools/sheet.gs`; see The log in
+the root README). `logs.yml` runs each hour: `tools/guestbook.py` reads the
+sheet's `guestbook` page, cleans each entry again (no links, no control
+characters, forty characters of name and 280 of message) and commits
+`guestbook.json` to the `sky-data` branch, the house's entry first.
+`GUESTBOOK` fetches it from raw.githubusercontent.com, falling back to
+`data/guestbook.json`. Delete a row in the sheet to take an entry out.
 
 After the guest book comes a line for everybody: how many escapes and how
 many deaths. When the site's counter is on the page the dungeon tells it
