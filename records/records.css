@@ -1,0 +1,55 @@
+/* The hall of records: every board and every count on one page, set the way a page of results was
+   in 1997. Tables with a ridge round them, a ticker, and the footer's counter a size up. */
+.records-page .lede, .records-page .what, .records-page .colophon, .records-page .aside { font-size: 1.15em; color: var(--soft); }
+.records-page .lede { font-size: 1.3em; }
+.records-page .what { margin: 0.2em 0 0.8em; }
+.records-page .colophon { margin-top: 2.5em; padding-top: 1em; border-top: 1px solid var(--rule); font-size: 1em; }
+
+.records-page .hall { margin: 2.2em 0 0; }
+.records-page .hall h2 { margin: 0; padding-bottom: 0.15em; border-bottom: 3px double var(--ink); font: bold 1.5em/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.04em; }
+
+.records-page .slot { margin: 0 0 1em; }
+.records-page .slot:empty { display: none; }
+.records-page .slot p { margin: 0.4em 0; font: 1em/1.5 var(--mono); color: var(--faint); }
+.records-page .slot p.wait::after { content: "_"; animation: rec-blink 1s steps(1) infinite; }
+.records-page .scroll { overflow-x: auto; }
+
+.records-page table { width: 100%; border: 3px ridge var(--rule); border-collapse: separate; border-spacing: 1px; font: 0.95em/1.35 var(--mono); }
+.records-page caption { padding: 0.5em 0 0.3em; text-align: left; font-weight: bold; color: var(--soft); text-transform: uppercase; letter-spacing: 0.06em; }
+.records-page th, .records-page td { padding: 0.3em 0.6em; text-align: left; vertical-align: top; }
+.records-page th { background: var(--ink); color: var(--bg); font-weight: bold; white-space: nowrap; }
+.records-page td { background: var(--code-bg); color: var(--ink); white-space: nowrap; }
+.records-page td.n { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.records-page td.who { font-weight: bold; color: var(--accent); }
+/* Only what somebody wrote, or what happened in a round, runs on; the rest keeps to a line and the table scrolls. */
+.records-page td.said { min-width: 14em; white-space: normal; overflow-wrap: anywhere; }
+.records-page td.under { color: #0a7d2c; }
+.records-page td.over { color: var(--accent); }
+.records-page tbody tr:first-child td.who::after { content: " \2605"; }
+#rec-tally tbody tr:first-child td.who::after, #rec-guestbook tbody tr:first-child td.who::after { content: none; }
+
+/* The counter, as in the footer, a size up. */
+.records-page .visitor { margin: 0.6em 0; font: 1.1em/1.6 var(--mono); color: var(--soft); }
+.records-page .visitor[hidden] { display: none; }
+.records-page .odo { display: inline-block; vertical-align: middle; margin-left: 4px; padding: 2px; background: #777; border: 1px solid #333; line-height: 1; white-space: nowrap; }
+.records-page .odo b { display: inline-block; min-width: 1.5ch; margin: 0 1px 0 0; padding: 3px 2px 2px; background: #000; color: #39ff14; font: bold 1.5em/1.1 var(--mono); text-align: center; }
+.records-page .odo b:last-child { margin-right: 0; }
+
+/* The ticker: the best of each board, going by. Still for anyone who asks for less motion. */
+.records-page .ticker { margin: 1.2em 0 0; padding: 0.35em 0; overflow: hidden; white-space: nowrap; background: #000; color: #39ff14; border: 2px ridge #777; font: bold 1em/1.4 var(--mono); }
+.records-page .ticker[hidden] { display: none; }
+.records-page .ticker span { display: inline-block; padding-left: 100%; animation: rec-go var(--rec-go, 30s) linear infinite; }
+@keyframes rec-go { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+@keyframes rec-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .records-page .ticker { white-space: normal; }
+    .records-page .ticker span { padding: 0 0.6em; animation: none; }
+    .records-page .slot p.wait::after { animation: none; }
+}
+@media (prefers-color-scheme: dark) {
+    .records-page td.under { color: #5fd17f; }
+}
+@media (max-width: 600px) {
+    .records-page table { font-size: 0.85em; }
+    .records-page th, .records-page td { padding: 0.25em 0.4em; }
+}

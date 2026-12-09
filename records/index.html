@@ -1,0 +1,68 @@
+---
+layout: default
+css: /records/records.css
+title: The Hall of Records
+description: Everything anybody has done on this site that got written down. The longest voyages, the clubhouse's records, the deepest descents, the guest book, the tanks sent in, and a count of everything else.
+---
+<div class="records-page">
+<h1>The Hall of Records</h1>
+<p class="lede">Everything anybody has done here that got written down. The boards are the ones the
+games keep: a name, a result, and an honour system. The counts are everybody's, with no names at
+all. Nobody signed in to anything.</p>
+
+<p class="ticker" id="rec-ticker" aria-hidden="true" hidden><span id="rec-ticker-text"></span></p>
+
+<section class="hall" id="rec-everybody" aria-labelledby="rec-h-everybody">
+  <h2 id="rec-h-everybody">Everybody, so far</h2>
+  <p class="what">Counted since December 2026, by the site's counter: a thing and how many times, and
+  nothing about who. The counter keeps its answers for a few hours, so it runs a little behind.</p>
+  <p class="visitor" id="rec-visitor" hidden>you are visitor no. <span class="odo" id="rec-visitor-n" role="img"></span></p>
+  <div class="slot" id="rec-tally"><p class="wait">asking the counter&hellip;</p></div>
+</section>
+
+<section class="hall" id="rec-probe" aria-labelledby="rec-h-probe">
+  <h2 id="rec-h-probe">The longest voyages</h2>
+  <p class="what">From <a href="/probe/">the probe</a>: how far a mind in a satellite got before it
+  was logged, each name's longest.</p>
+  <div class="slot" id="rec-voyages"><p class="wait">asking&hellip;</p></div>
+</section>
+
+<section class="hall" id="rec-golf" aria-labelledby="rec-h-golf">
+  <h2 id="rec-h-golf">The clubhouse</h2>
+  <p class="what">From <a href="/golf/">golf</a>: the best of each kind among every card posted, then
+  the best rounds, each name's best on each course.</p>
+  <div class="slot" id="rec-clubhouse"><p class="wait">asking&hellip;</p></div>
+  <div class="slot" id="rec-cards"></div>
+</section>
+
+<section class="hall" id="rec-backrooms" aria-labelledby="rec-h-backrooms">
+  <h2 id="rec-h-backrooms">The deepest descents</h2>
+  <p class="what">From <a href="/backrooms/">the backrooms</a>: how far down, and how fast, from the
+  top of a seed. Under it, who is still walking the halls.</p>
+  <div class="slot" id="rec-descents"><p class="wait">asking&hellip;</p></div>
+  <p class="aside" id="rec-ghosts" hidden></p>
+</section>
+
+<section class="hall" id="rec-dungeon" aria-labelledby="rec-h-dungeon">
+  <h2 id="rec-h-dungeon">The guest book</h2>
+  <p class="what">From rickbot's dungeon, which is behind the chat button on every page: whoever got
+  out and signed. The house signs first.</p>
+  <div class="slot" id="rec-guestbook"><p class="wait">asking&hellip;</p></div>
+</section>
+
+<section class="hall" id="rec-arena" aria-labelledby="rec-h-arena">
+  <h2 id="rec-h-arena">Tanks sent in</h2>
+  <p class="what">From <a href="/arena/">the arena</a>: programs that won 30 of 44 duels against the
+  presets, refought before they were listed.</p>
+  <div class="slot" id="rec-tanks"><p class="wait">asking&hellip;</p></div>
+</section>
+
+<p class="colophon">The boards are made up from the site's log a few times an hour, and this page
+reads them as they stand. A made-up score under a made-up name is a few lines of anybody's code,
+so take it all the way you would take a plaque in a bar.</p>
+
+<noscript><p class="colophon">The hall is filled in by a script, and this browser is not running
+them. Each game shows its own board.</p></noscript>
+</div>
+
+<script src="/records/records.js?v={{ site.time | date: '%s' }}"></script>
