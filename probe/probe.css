@@ -74,6 +74,15 @@
 .probe-page .board .post[hidden] { display: none; }
 .probe-page .board .post code { margin-left: 1ch; color: var(--ink); user-select: all; -webkit-user-select: all; overflow-wrap: anywhere; }
 .probe-page .board .post output { margin-left: 1ch; color: var(--faint); }
+.probe-page .board form.post label { color: var(--faint); }
+.probe-page .board form.post input, .probe-page .board form.post button {
+    font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--rule); border-radius: 2px; padding: 1px 6px; margin-left: 0.5ch;
+}
+.probe-page .board form.post input { width: 14ch; }
+.probe-page .board form.post button { cursor: pointer; color: var(--soft); }
+.probe-page .board form.post button:hover, .probe-page .board form.post input:focus { border-color: var(--accent); color: var(--accent); outline: none; }
+.probe-page .board form.post input:focus-visible, .probe-page .board form.post button:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
+.probe-page .board .name { color: var(--ink); }
 .probe-page .board ol { margin: 0; padding-left: 3ch; font: inherit; }
 .probe-page .board li { margin: 0 0 2px; overflow-wrap: anywhere; }
 .probe-page .board li::marker { color: var(--faint); }

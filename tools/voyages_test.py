@@ -9,15 +9,17 @@ a comment whatever else the comment says, that one changed by hand or
 claiming more scans than its course had within reach is thrown out, that the
 board keeps each traveller's longest, longest first, with the most scans
 going to the oldest voyage that has them, that a hidden comment and one
-edited by someone else are left out, and that the board goes into the
-issue's body between its markers and nowhere else. Touches nothing and asks
-the network nothing.
+edited by someone else are left out, that the board goes into the issue's
+body between its markers and nowhere else, and that rows from the sheet are
+checked again, kept one to a name and shown without a link. Touches nothing
+but a file in a temporary folder and asks the network nothing.
 """
 import importlib.util
 import json
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -118,6 +120,64 @@ check("the board goes between the markers and the rest is left alone",
 check("writing the same board twice changes nothing", voyages.with_board(new, text) == new)
 check("an issue without the markers is left alone", voyages.with_board("no markers here", text) is None
       and voyages.with_board(voyages.END + " backwards " + voyages.START, text) is None)
+
+# The sheet: rows from travellers with no account.
+quiet = lambda *a: None
+GOOD = signed("pv1:20261208:77530:31")
+rows = [
+    {"when": "2026-12-08T10:00:00.000Z", "name": "RIK", "line": signed("pv1:7:50000:10")},
+    {"when": "2026-12-09T10:00:00.000Z", "name": "rik", "line": GOOD},                         # the same name, further out
+    {"when": "2026-12-09T11:00:00.000Z", "name": "RIK", "line": signed("pv1:7:400:1")},         # and nearer in
+    {"when": "2026-12-09T12:00:00.000Z", "name": "=1+1", "line": GOOD},
+    {"when": "2026-12-09T12:00:00.000Z", "name": "<b>x</b>", "line": GOOD},
+    {"when": "2026-12-09T12:00:00.000Z", "name": "abcdefghijklm", "line": GOOD},
+    {"when": "2026-12-09T12:00:00.000Z", "name": 7, "line": GOOD},
+    {"when": "2026-12-09T12:00:00.000Z", "name": "PAD", "line": "see " + GOOD},
+    {"when": "2026-12-09T12:00:00.000Z", "name": "BAD", "line": GOOD.replace(":77530:", ":97530:")},
+    {"when": "2026-12-09T12:00:00.000Z", "name": "NIL", "line": None},
+    "not a row",
+    {"when": "soon", "name": "a_b", "line": signed("pv1:7:40000:9")},
+]
+said = [{"by": "rick", "body": signed("pv1:20261101:60000:12"), "when": "2026-12-01T00:00:00Z", "url": voyages.LOG + "#issuecomment-1", "editor": None, "hidden": False},
+        {"by": "RIK", "body": signed("pv1:20261101:500:1"), "when": "2026-12-02T00:00:00Z", "url": voyages.LOG + "#issuecomment-2", "editor": None, "hidden": False}]
+both = voyages.compile_board(said, rows, say=quiet)
+check("rows are checked again: a bad name, a padded line, a doctored one and a thing that is no row are left out, and each name keeps its longest",
+      [(v["by"], v["days"], v.get("src"), "url" in v) for v in both["voyages"]]
+      == [("rik", 77530, "sheet", False), ("rick", 60000, None, True), ("a_b", 40000, "sheet", False), ("RIK", 500, None, True)])
+check("a name is not taken for the login spelled the same", sum(1 for v in both["voyages"] if v["by"].lower() == "rik") == 2)
+check("a row's day is kept, and a when that is no date is dropped", both["voyages"][0]["when"] == "2026-12-09" and both["voyages"][2]["when"] == "")
+check("the most logged can be a row", both["most"]["by"] == "rik" and both["most"]["scans"] == 31 and both["most"].get("src") == "sheet")
+text = voyages.standings(both)
+check("the issue shows a name plain, an underscore kept from meaning anything, and says what a name with no link is",
+      "| 1 | rik | 21.23 ly |" in text and "| 3 | a\\_b |" in text and "by rik, 21.23 ly out." in text and "with no account" in text and "@" not in text)
+check("and says nothing of names when there are none", "with no account" not in voyages.standings(voyages.compile_board(said, say=quiet)))
+check("comments alone compile as they did", voyages.compile_board(said, say=quiet)["voyages"] == voyages.compile_board(said, [], say=quiet)["voyages"])
+
+URL = "https://script.google.com/macros/s/" + "A" * 56 + "/exec"
+with tempfile.TemporaryDirectory() as tmp:
+    cfg = Path(tmp) / "_config.yml"
+
+    def named(line):
+        cfg.write_text("url: https://example.com\n" + line + "\nexclude: []\n")
+        return voyages.sheet_url(cfg)
+
+    check("the sheet's address is read from the config, quoted or bare", named(f'probe_sheet: "{URL}"') == URL and named(f"probe_sheet: {URL}  # the log") == URL)
+    check("an empty one, one that is not an Apps Script web app, and no config at all are no sheet",
+          named('probe_sheet: ""') is None and named("probe_sheet:") is None and named('probe_sheet: "https://example.com/exec"') is None
+          and named(f'probe_sheet: "{URL}/../x"') is None and named("goatcounter: x") is None and voyages.sheet_url(Path(tmp) / "none.yml") is None)
+
+
+def down(url):
+    raise OSError("down")
+
+
+check("a sheet that answers with rows gives them, and no more than it may", voyages.sheet_rows(URL, lambda u: {"voyages": rows}) == rows
+      and len(voyages.sheet_rows(URL, lambda u: {"voyages": [{}] * (voyages.ROWS + 5)})) == voyages.ROWS)
+check("a sheet that is down, or answers with something else, gives None",
+      voyages.sheet_rows(URL, down) is None and voyages.sheet_rows(URL, lambda u: ["x"]) is None and voyages.sheet_rows(URL, lambda u: {"voyages": "x"}) is None)
+again = voyages.compile_board(said, voyages.kept_rows(lambda u: both), say=quiet)
+check("the published file's sheet voyages come back as rows, and compile to the same board", again["voyages"] == both["voyages"])
+check("and a published file that is away or broken keeps nothing", voyages.kept_rows(down) == [] and voyages.kept_rows(lambda u: {"voyages": None}) == [])
 
 print("all passed" if not failed else f"{len(failed)} failed")
 sys.exit(1 if failed else 0)

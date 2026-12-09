@@ -12,11 +12,17 @@ name: the probe's log
 # hiding one; a voyage whose comment was last edited by someone other than
 # its author is left out. Nothing a comment says is run, and nothing it says
 # but its numbers goes anywhere.
+#
+# A traveller with no GitHub account can log a voyage under a name instead:
+# the page posts it to a script in front of a Google Sheet, when _config.yml
+# names one as probe_sheet (tools/probe-sheet.gs). No event says a row was
+# added, so this also runs on the hour, asks the script for its rows, and
+# checks each one again before it goes on the board.
 on:
   issue_comment:
     types: [created, edited, deleted]
   schedule:
-    - cron: "7 13 * * *"    # once a day too, in case an event is missed
+    - cron: "7 * * * *"     # each hour, for the sheet's rows, and in case an event is missed
   workflow_dispatch:
 
 permissions:
