@@ -711,7 +711,7 @@
     function save() {
         var s = [], i;
         for (i = 0; i < way.length; i++) if (way[i].scanned) s.push(i);
-        try { localStorage.setItem(KEY, JSON.stringify({ seed: seed, t: t, scanned: s, muse: muse, sent: sentAt, heard: heard, at: Date.now() })); } catch (e) { /* the voyage lasts the visit */ }
+        try { localStorage.setItem(KEY, JSON.stringify({ seed: seed, t: t, scanned: s, muse: muse, sent: sentAt, heard: heard, tens: tens, at: Date.now() })); } catch (e) { /* the voyage lasts the visit */ }
         offerVoyage();
     }
     function ahead() {                  // the next thing not yet passed
@@ -735,6 +735,7 @@
         log("upload complete. the meat stayed home. no hard feelings.");
         log("launch good. one mind, one dish, one plaque. heading: out.");
         log("nothing is charted for a year. sleep through it, or stay up and watch home get small.", "hint");
+        tens = 0; tally("launch");
         save();
     }
     function resume() {
@@ -744,6 +745,7 @@
         t = s.t; settle();
         (s.scanned || []).forEach(function (i) { if (i < 400) { waypoint(i).scanned = true; charted++; } });
         muse = s.muse || 0; sentAt = +s.sent || 0; heard = !!s.heard;
+        tens = s.tens >= 0 ? +s.tens : Math.floor(t / TEN);       // a voyage from before the tally owes nothing for what is behind it
         var gone = Math.max(0, (Date.now() - (s.at || Date.now())) / 1000) * DRIFT, stop = ahead().t - WAKE, was = t, mail = sentAt && !heard && due() < stop;
         if (mail) stop = Math.max(t, due());
         if (stop > t) t = Math.min(t + gone, stop);
@@ -837,6 +839,60 @@
             mostLogged = board && m && typeof m.by === "string" && m.scans > 0 && m.scans < 1e6 && m.days >= YEAR && /^https:\/\/github\.com\//.test(m.url || "") ? m : null;
             showBoard(); offerVoyage();
         }).catch(function () { showBoard(); });
+    }
+
+    // ---- the tally ---------------------------------------------------------
+    // What everybody has done, counted without knowing who. The site's counter (GoatCounter, when
+    // the layout has put it on the page: _includes/counter.html) is told that one of three things
+    // happened, by its name and nothing else: a launch, a scan, and each ten light-years gone.
+    // Nothing of the voyage goes with it, not the sky, not the place, not what was scanned, nor
+    // where you came from; no cookie and no storage. A browser that asks not to be tracked has no
+    // counter on its page, so it is told nothing and is asked nothing.
+    //
+    // The totals come back from the counter's public counts (CODE.goatcounter.com/counter/NAME.json),
+    // which the site's owner has to turn on there; until then, or if they do not come, the line
+    // stays hidden. They are kept for up to four hours at the other end, so a scan does not show at once.
+    var TEN = 36525;            // ten light-years, in days
+    var TALLIES = { launch: ["probe-launch", "probe: a launch"], scan: ["probe-scan", "probe: a scan"], ten: ["probe-ly10", "probe: ten light-years"] };
+    var owed = [], tens = 0, waited = 0, asked = false, tallyOut = document.getElementById("probe-tally");
+    function tally(what) { if (TALLIES[what] && owed.length < 40) owed.push(TALLIES[what]); }
+    function counter() {
+        var g = window.goatcounter;
+        return g && typeof g.count === "function" && document.querySelector("script[data-goatcounter]") ? g : null;
+    }
+    function nothing() { return ""; }
+    // Once a frame: send what is owed once the counter has come, and stop waiting for one that never does.
+    function settleTally(dt) {
+        var gap = Math.floor(t / TEN) - tens;
+        if (gap) { if (gap === 1) tally("ten"); tens += gap; }      // one at a time is travelling; more at once, or backwards, is a jump from the console
+        var g = counter(), o;
+        if (!g) { waited += dt; if (waited > 30) owed.length = 0; return; }
+        while (owed.length) {
+            o = owed.shift();
+            // no_session: every one counts, not one a visit. The name stands in for the page; the referrer is left out.
+            try { g.count({ path: o[0], title: o[1], referrer: nothing, event: true, no_session: true }); } catch (e) { /* uncounted */ }
+        }
+        if (!asked) { asked = true; totals(); }
+    }
+    function totals() {
+        var tag = document.querySelector("script[data-goatcounter]"), base = tag && /^(https:\/\/[a-z0-9-]+\.goatcounter\.com)\/count$/.exec(tag.getAttribute("data-goatcounter") || "");
+        if (!tallyOut || !base || !window.fetch) return;
+        function ask(name) {        // the count, or nought for a thing that has not happened yet; null if the counts are not public
+            return fetch(base[1] + "/counter/" + encodeURIComponent(name) + ".json").then(function (r) {
+                return r.ok ? r.json().then(function (j) { return parseInt(String(j.count).replace(/\D/g, ""), 10) || 0; }) : (r.status === 404 ? 0 : null);
+            });
+        }
+        // The scans first, alone: if the counts are not public that is one refusal and not three.
+        ask(TALLIES.scan[0]).then(function (scans) {
+            if (scans === null) return;
+            return Promise.all([ask(TALLIES.launch[0]), ask(TALLIES.ten[0])]).then(function (n) {
+                function num(v) { return (v || 0).toLocaleString("en-US"); }
+                var bits = [num(n[0]) + (n[0] === 1 ? " launch" : " launches"), num(scans) + (scans === 1 ? " thing scanned" : " things scanned")];
+                if (n[1]) bits.push(num(n[1] * 10) + " light-years gone");
+                tallyOut.textContent = "everybody, so far: " + bits.join(" · ");
+                tallyOut.hidden = false;
+            });
+        }).catch(function () { /* the line stays hidden */ });
     }
 
     // ---- the sound ---------------------------------------------------------
@@ -1296,7 +1352,7 @@
         if (best.dose && best.dose.on === "scan") dose(best.dose);
         // Every scan counts, on the chart or past it: a thing missed is missed for good, the probe not
         // turning round, and a count that only the chart could fill would stick there for the day.
-        charted++;
+        charted++; tally("scan");
         if (best.i > CHARTED) log("first log of it anywhere. " + (best.i - CHARTED) + " past the marker.", "scan");
         if (charted >= FULL && !sentAt) report();
         ping = 1;
@@ -1671,6 +1727,7 @@
             if (!w.passed && dz <= 0) { w.passed = true; log(w.pass); if (w.dose && w.dose.on === "pass") dose(w.dose); save(); }
         }
         if (auto && !asleep) autoScan(dt);
+        settleTally(dt);
         // the last picture: taken where the real one was, about forty times the earth's distance from the sun
         if (!portrait && t >= 2.3) {
             portrait = true;

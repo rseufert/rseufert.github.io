@@ -326,6 +326,33 @@ sky, linked to its comment; a shorter voyage that logged more than any of
 them gets a line under the eight. `python3 tools/voyages_test.py` tries
 the tool, and checks its check word against the probe's own with node.
 
+## The tally
+
+The board is for travellers with a GitHub account. The tally is for
+everybody: three totals, counted without knowing who. When the site's
+counter is on the page (GoatCounter, `_includes/counter.html`), `tally()`
+queues an event and `settleTally()` sends it through the counter's own
+`count()` once that has loaded: `probe-launch` at a launch or a relaunch,
+`probe-scan` at each scan by hand or by the probe, and `probe-ly10` each
+time the voyage crosses another ten light-years (`tens`, kept with the
+voyage so a return does not count them twice; more than one at once is a
+jump from the console and counts for nothing). An event is its name and a
+title: no referrer, no query, nothing of the voyage, and `no_session`, so
+each one counts and not one a visit. A browser that sends Do Not Track or
+Global Privacy Control has no counter on its page, so nothing is sent and
+nothing is asked; after thirty seconds without one the queue is dropped.
+
+`totals()` reads them back from `CODE.goatcounter.com/counter/NAME.json`
+(the code comes from the counter's script tag, not from this file), the
+scans first and alone, so that if the counts are not public it is refused
+once and not three times. A name nobody has sent yet is a 404 and counts as
+nought. The line under the board reads `everybody, so far: 12 launches ·
+140 things scanned · 30 light-years gone`, and stays hidden until the
+counts come. GoatCounter keeps its answers for up to four hours, so a scan
+does not show at once. The public counts are off until they are turned on
+in GoatCounter's site settings ("Allow adding visitor counts on your
+website").
+
 The issue's number is in three places: `LOG` in `probe.js` (and the two
 links in `index.html`), `ISSUE` in `tools/voyages.py`, and the `if:` in the
 workflow.

@@ -68,6 +68,8 @@
 /* The board: the longest voyages posted, under the log. */
 .probe-page .board { margin: -10px 0 24px; font: 13px/1.5 var(--mono); color: var(--soft); }
 .probe-page .board .head { margin: 0 0 4px; font: inherit; color: var(--faint); }
+.probe-page .board .tally { margin: 6px 0 0; font: inherit; color: var(--faint); }
+.probe-page .board .tally[hidden] { display: none; }
 .probe-page .board .post { margin: 6px 0 0; font: inherit; }
 .probe-page .board .post[hidden] { display: none; }
 .probe-page .board .post code { margin-left: 1ch; color: var(--ink); user-select: all; -webkit-user-select: all; overflow-wrap: anywhere; }

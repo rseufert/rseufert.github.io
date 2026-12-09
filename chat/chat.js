@@ -462,7 +462,7 @@
         }],
         [/\bcookies?\b|\bprivacy\b|\btrack(ing|ers?)?\b|\banalytics\b|\bdata\b|\bstorage\b/, function () {
             return (counted()
-                ? "no cookies. there is a counter, goatcounter, which is told the page, where you came from and how wide your screen is, and nothing that would know you tomorrow: no cookie, no fingerprint, and it keeps no address. a browser that asks not to be tracked is not counted. "
+                ? "no cookies. there is a counter, goatcounter, which is told the page, where you came from and how wide your screen is, and nothing that would know you tomorrow: no cookie, no fingerprint, and it keeps no address. the probe also tells it when something is launched or scanned, and not by whom. a browser that asks not to be tracked is not counted. "
                 : "no cookies, no analytics. ")
                 + "i keep our chat in your browser's own storage and nowhere else; RESET forgets it. the footer says plain html, no cookies, and it means it.";
         }],
