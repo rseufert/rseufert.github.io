@@ -755,16 +755,21 @@
     }
 
     // ---- the board ---------------------------------------------------------
-    // The longest voyages, and how much each logged. A voyage is posted the way a golf card is:
-    // an issue titled "voyage:" with one line in a code block,
+    // The longest voyages, and how much each logged. There is one log for everybody, an issue on
+    // this site's repository (LOG), and a voyage goes into it as a comment carrying one line,
     //     pv1:SEED:DAYS:SCANS:CHECK
     // the sky, how many mission days out, how many things scanned, and a check word over the
     // rest (FNV-1a with a phrase on the end, in base 36) so that a number changed by hand no
     // longer adds up. The source is public, so it is no secret: an honour system with a lock on
-    // the door. A workflow reads the open ones into voyages.json on the sky-data branch, each
-    // traveller's longest, longest first (tools/voyages.py), and the page reads that.
+    // the door. A page cannot write a comment for anyone, so the link copies the line and opens
+    // the log, and the traveller pastes it. A workflow reads the comments into voyages.json on
+    // the sky-data branch, each traveller's longest, longest first (tools/voyages.py), rewrites
+    // the board at the top of the issue, and the page reads the file.
     var RAW = "https://raw.githubusercontent.com/rseufert/rseufert.github.io/sky-data/";
+    var LOG = "https://github.com/rseufert/rseufert.github.io/issues/211";
+    var postRow = document.getElementById("probe-post-row"), lineOut = document.getElementById("probe-line"), copiedOut = document.getElementById("probe-copied");
     var board = null, mostLogged = null;       // null until it has come, then a list, possibly empty; and the voyage that logged the most
+    var held = 0;                               // until when the line shown stays as it was copied, so what is on the page is what is on the clipboard
     function checkWord(str) {
         var h = 0x811c9dc5, s = str + "|one mind, one dish, one plaque";
         for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
@@ -775,17 +780,31 @@
         return core + ":" + checkWord(core);
     }
     function things(n) { return n + (n === 1 ? " scan" : " scans"); }
+    // The link and the line beside it, rewritten whenever the voyage is saved, so what is logged is the voyage as it
+    // stands; except for a minute and a half after the link is pressed, when the line holds still to be pasted.
     function offerVoyage() {
-        if (!postLink) return;
-        if (t < YEAR) { postLink.hidden = true; return; }      // a year out before it is a voyage
-        var days = Math.floor(t), what = lightYears(days) + " ly out, " + things(charted);
-        var body = "void: " + seed + "\nout: " + lightYears(days) + " light-years (" + met(days) + ", " + days + " mission days)\nscanned: " + charted
-            + "\n\n```\n" + voyageLine() + "\n```\n\nFrom rickseufert.com/probe/#void=" + seed + ". Keep the code block as it is; a workflow reads open issues titled \"voyage:\" onto the probe's board, each traveller's longest. An honour system. Closing the issue takes it down.";
-        postLink.href = "https://github.com/rseufert/rseufert.github.io/issues/new?title=" + encodeURIComponent("voyage: " + what + " (void " + seed + ")") + "&body=" + encodeURIComponent(body);
+        if (!postLink || !postRow) return;
+        if (t < YEAR) { postRow.hidden = true; return; }       // a year out before it is a voyage
+        var days = Math.floor(t), what = lightYears(days) + " ly out, " + things(charted), line = voyageLine();
         var longest = board && board.length ? board[0].days : 0;
-        postLink.textContent = "post this voyage: " + what + (board && days > longest ? (longest ? ". it would be the longest" : ". it would be the first") : "");
-        postLink.hidden = false;
+        var say = "log this voyage: " + what + (board && days > longest ? (longest ? ". it would be the longest" : ". it would be the first") : "");
+        if (postLink.textContent !== say) postLink.textContent = say;
+        if (performance.now() > held) {
+            if (lineOut && lineOut.textContent !== line) lineOut.textContent = line;
+            if (copiedOut && copiedOut.textContent) copiedOut.textContent = "";
+        }
+        postLink.href = LOG;
+        postRow.hidden = false;
     }
+    // The click opens the log in another tab by itself, being a link; this puts the line on the clipboard on the way.
+    if (postLink) postLink.addEventListener("click", function () {
+        var line = voyageLine(), ok = "copied. paste it as a comment on the log.", no = "copy the line, and paste it as a comment on the log.";
+        if (lineOut) lineOut.textContent = line;
+        held = performance.now() + 90000;       // a minute and a half to get there and paste it, or to select it by hand
+        if (!copiedOut) return;
+        if (!navigator.clipboard || !navigator.clipboard.writeText) { copiedOut.textContent = no; return; }
+        navigator.clipboard.writeText(line).then(function () { copiedOut.textContent = ok; }, function () { copiedOut.textContent = no; });
+    });
     function showBoard() {
         if (!boardEl) return;
         boardEl.textContent = "";

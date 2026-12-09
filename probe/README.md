@@ -10,7 +10,7 @@ with the charter of Local 2053 on it.
 | `probe.js` | the whole thing: the course, the wireframes, the sky, the log and the clock |
 | `index.html`, `probe.css` | the page, the plaque (a `<details>`, no script) and the stylesheet |
 | `probe.png`, `share.jpg` | the home tile and the share image, captured from the canvas |
-| `../tools/voyages.py`, `../.github/workflows/voyages.yml` | the board: the voyages posted as issues, compiled into `voyages.json` |
+| `../tools/voyages.py`, `../.github/workflows/voyages.yml` | the board: the voyages logged as comments on one issue, compiled into `voyages.json` and back into the issue |
 
 ## The clock
 
@@ -283,33 +283,52 @@ back at home.
 
 ## The board
 
-Once a voyage is a year out the page offers to post it: a link by the board
-under the log that opens a prefilled issue on this repo titled
-`voyage: 1.42 ly out, 2 scans (void 7)`, with one line in a code block,
+There is one log for everybody: [issue 211](https://github.com/rseufert/rseufert.github.io/issues/211)
+on this repo. Its comments are the voyages and the top of its body is the
+board. Once a voyage is a year out, a line under the probe's own log offers
+to log it: a link, and beside it the line that says what the voyage was,
 
     pv1:SEED:DAYS:SCANS:CHECK
 
 the sky, whole mission days out, how many things were scanned, and a check
 word over the rest (FNV-1a with a phrase on the end, in base 36), so a
 number changed by hand no longer adds up. The source is public, so it is an
-honour system with a lock on the door, like the clubhouse's. The link is
-rewritten whenever the voyage is saved, every five seconds, so it always
-posts the voyage as it stands.
+honour system with a lock on the door. A page cannot write a comment for
+anyone, and GitHub has no address that opens an issue with a comment
+already typed, so the link copies the line to the clipboard and opens the
+log in another tab, and the traveller pastes it. If the clipboard is not to
+be had the line is there to select (one tap takes all of it). Both are
+rewritten whenever the voyage is saved, every five seconds, so what is
+logged is the voyage as it stands; for a minute and a half after the link
+is pressed the line holds still, so that what is on the page is what is on
+the clipboard.
 
-`tools/voyages.py` reads the open issues titled `voyage:`, throws out a line
-that is not a voyage, one under a year out, one claiming more scans than its
-course can have had within reach (at most `1 + (DAYS + 421) / 1095.75`: the
-first thing is 380 days out or more, each after it three years or more past
-the last, and a scan reaches 800 days), and one whose issue was last edited
-by someone other than its author. It keeps each traveller's longest and
-writes them longest first, with the voyage that logged the most, to
-`voyages.json` on the `sky-data` branch; `.github/workflows/voyages.yml`
-runs it when an issue changes and once a day. Closing an issue takes its
-voyage down. The page reads the file from raw.githubusercontent.com and
-shows the eight longest, each with its light-years, its mission time, its
-scans and its sky; a shorter voyage that logged more than any of them gets a
-line under the eight. `python3 tools/voyages_test.py` tries the tool, and
-checks its check word against the probe's own with node.
+`tools/voyages.py` reads the comments. In each it takes the first thing of
+that shape, whatever else the comment says, and throws it out if the check
+word is wrong, if it is under a year out, or if it claims more scans than
+its course can have had within reach (at most `1 + (DAYS + 421) / 1095.75`:
+the first thing is 380 days out or more, each after it three years or more
+past the last, and a scan reaches 800 days). A comment that has been hidden
+is left out, and so is one last edited by someone other than its author. It
+keeps each traveller's longest and writes them longest first, with the
+voyage that logged the most, to `voyages.json` on the `sky-data` branch,
+and with `--issue` it rewrites the board in the issue, the part of the body
+between `<!-- board:start -->` and `<!-- board:end -->`: a table of the 25
+longest and a line for the most logged, built from the checked numbers,
+logins and links and nothing else a comment said. The rest of the issue's
+text is anybody's to edit. `.github/workflows/voyages.yml` runs it when a
+comment on the issue is made, edited or deleted, and once a day. To take a
+voyage down, delete the comment, or hide it.
+
+The page reads the file from raw.githubusercontent.com and shows the eight
+longest, each with its light-years, its mission time, its scans and its
+sky, linked to its comment; a shorter voyage that logged more than any of
+them gets a line under the eight. `python3 tools/voyages_test.py` tries
+the tool, and checks its check word against the probe's own with node.
+
+The issue's number is in three places: `LOG` in `probe.js` (and the two
+links in `index.html`), `ISSUE` in `tools/voyages.py`, and the `if:` in the
+workflow.
 
 ## Not done
 

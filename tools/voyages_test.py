@@ -4,11 +4,14 @@
     python3 tools/voyages_test.py
 
 Checks that the check word comes out the same as the probe's (checkWord in
-probe/probe.js, run with node if there is one), that a voyage is read, that
-one changed by hand or claiming more scans than its course had within reach
-is thrown out, and that the board keeps each traveller's longest, longest
-first, with the most scans going to the oldest voyage that has them. Touches
-nothing and asks the network nothing.
+probe/probe.js, run with node if there is one), that a voyage is read out of
+a comment whatever else the comment says, that one changed by hand or
+claiming more scans than its course had within reach is thrown out, that the
+board keeps each traveller's longest, longest first, with the most scans
+going to the oldest voyage that has them, that a hidden comment and one
+edited by someone else are left out, and that the board goes into the
+issue's body between its markers and nowhere else. Touches nothing and asks
+the network nothing.
 """
 import importlib.util
 import json
@@ -35,10 +38,6 @@ def signed(core):
     return core + ":" + voyages.check_word(core)
 
 
-def body(line):
-    return "void: somewhere\n\n```\n" + line + "\n```\n\nFrom the probe."
-
-
 # The check word, against the probe's own.
 lines = ["pv1:20261208:77530:31", "pv1:7:400:1", "x"]
 if shutil.which("node"):
@@ -52,44 +51,73 @@ else:
 
 GOOD = "pv1:20261208:77530:31"
 for name, text, want in [
-    ("a voyage", signed(GOOD), True),
+    ("a voyage, the line and nothing else", signed(GOOD), True),
+    ("in a sentence", "here is mine: " + signed(GOOD) + " what a trip", True),
+    ("in backticks", "`" + signed(GOOD) + "`", True),
+    ("in a code block", "```\n" + signed(GOOD) + "\n```", True),
     ("a year out with nothing logged", signed("pv1:7:366:0"), True),
     ("the first thing, scanned from 800 days off at launch plus a year", signed("pv1:7:366:1"), True),
     ("days changed by hand", signed(GOOD).replace(":77530:", ":97530:"), False),
     ("scans changed by hand", signed(GOOD).replace(":31:", ":41:"), False),
     ("no check word", GOOD, False),
+    ("a check word with more on the end", signed(GOOD) + "x", False),
     ("under a year out", signed("pv1:7:300:0"), False),
     ("two scans a year out, signed", signed("pv1:7:366:2"), False),
     ("more scans than the course had within reach, signed", signed("pv1:20261208:77530:73"), False),
     ("as many as it had within reach", signed("pv1:20261208:77530:72"), True),
     ("a seed of nine figures", signed("pv1:123456789:77530:31"), False),
-    ("two lines in the block", signed(GOOD) + "\n" + signed(GOOD), False),
+    ("nothing of the shape", "nice probe", False),
 ]:
-    check(name, (voyages.voyage(body(text)) is not None) == want)
+    check(name, (voyages.voyage(text) is not None) == want)
+check("of two in one comment, the first is read", voyages.voyage(signed("pv1:7:2000:1") + "\n" + signed(GOOD))["days"] == 2000)
+check("mission time as the probe writes it", voyages.met(77530) == "y212 d097" and voyages.met(366) == "y1 d000")
 
 
-def issue(n, by, when, core):
-    return {"number": n, "title": "voyage: x", "body": body(signed(core)), "created_at": when, "user": {"login": by},
-            "html_url": f"https://github.com/{voyages.REPO}/issues/{n}"}
+def said(n, by, when, core, **more):
+    c = {"by": by, "body": "mine: " + signed(core), "when": when, "url": f"{voyages.LOG}#issuecomment-{n}", "editor": None, "hidden": False}
+    c.update(more)
+    return c
 
 
-posted = [
-    issue(1, "rick", "2026-12-08T10:00:00Z", "pv1:20261208:40000:20"),
-    issue(2, "zack", "2026-12-08T11:00:00Z", "pv1:20261208:90000:12"),
-    issue(3, "rick", "2026-12-09T09:00:00Z", "pv1:20261209:60000:20"),
-    issue(4, "dash", "2026-12-09T10:00:00Z", "pv1:20261209:60000:3"),
-    issue(5, "zack", "2026-12-10T10:00:00Z", "pv1:20261210:1000:1"),
-    {"number": 6, "title": "voyage: x", "body": "nothing in it", "created_at": "2026-12-10T11:00:00Z", "user": {"login": "x"}, "html_url": "u"},
+log = [
+    said(1, "rick", "2026-12-08T10:00:00Z", "pv1:20261208:40000:20"),
+    said(2, "zack", "2026-12-08T11:00:00Z", "pv1:20261208:90000:12"),
+    said(3, "rick", "2026-12-09T09:00:00Z", "pv1:20261209:60000:20"),
+    said(4, "dash", "2026-12-09T10:00:00Z", "pv1:20261209:60000:3"),
+    said(5, "zack", "2026-12-10T10:00:00Z", "pv1:20261210:1000:1"),
+    {"by": "x", "body": "nothing in it", "when": "2026-12-10T11:00:00Z", "url": "u", "editor": None, "hidden": False},
+    {"by": None, "body": signed("pv1:7:999999:5"), "when": "2026-12-10T12:00:00Z", "url": "u", "editor": None, "hidden": False},
 ]
-board = voyages.compile_board(posted, say=lambda s: None)
+quiet = lambda s: None
+board = voyages.compile_board(log, say=quiet)
 order = [(v["by"], v["days"]) for v in board["voyages"]]
 check("each traveller's longest, longest first, the older of two the same first", order == [("zack", 90000), ("rick", 60000), ("dash", 60000)])
 check("the most scans goes to the oldest voyage that has them", board["most"]["by"] == "rick" and board["most"]["days"] == 40000)
 check("light-years from days, at a tenth of light", board["voyages"][0]["ly"] == 24.64)
-edited = voyages.compile_board(posted, {2: {"author": "zack", "editor": "someone"}, 3: {"author": "rick", "editor": "rick"}}, say=lambda s: None)
-check("a voyage last edited by someone else is left out, and one edited by its author is kept",
-      [(v["by"], v["days"]) for v in edited["voyages"]] == [("rick", 60000), ("dash", 60000), ("zack", 1000)])
-check("an empty board has no voyages and no most", voyages.compile_board([], say=lambda s: None)["voyages"] == [] and voyages.compile_board([], say=lambda s: None)["most"] is None)
+check("a voyage links to its comment", board["voyages"][0]["url"] == voyages.LOG + "#issuecomment-2")
+left = list(log)
+left[1] = said(2, "zack", "2026-12-08T11:00:00Z", "pv1:20261208:90000:12", editor="someone")
+left[2] = said(3, "rick", "2026-12-09T09:00:00Z", "pv1:20261209:60000:20", editor="rick")
+left[3] = said(4, "dash", "2026-12-09T10:00:00Z", "pv1:20261209:60000:3", hidden=True)
+check("a comment last edited by someone else and a hidden one are left out, and one edited by its author is kept",
+      [(v["by"], v["days"]) for v in voyages.compile_board(left, say=quiet)["voyages"]] == [("rick", 60000), ("zack", 1000)])
+empty = voyages.compile_board([], say=quiet)
+check("an empty board has no voyages and no most", empty["voyages"] == [] and empty["most"] is None)
+
+# The board, as the issue shows it.
+text = voyages.standings(board)
+check("the issue's board has a row for each, longest first",
+      "| 1 | [zack](" in text and "| 2 | [rick](" in text and "| 3 | [dash](" in text and "24.64 ly | y246 d148 | 12 | void 20261208 |" in text)
+check("and says who logged the most", "The most logged on one voyage: 20, by [rick](" in text)
+check("and has no at sign in it, so rewriting it tells nobody", "@" not in text)
+check("an empty one says nobody has posted", "Nobody has posted a voyage yet." in voyages.standings(empty))
+body = "before\n\n" + voyages.START + "\nold\n" + voyages.END + "\n\nafter @someone"
+new = voyages.with_board(body, text)
+check("the board goes between the markers and the rest is left alone",
+      new.startswith("before\n\n" + voyages.START + "\n## The longest voyages") and new.endswith(voyages.END + "\n\nafter @someone") and "old" not in new)
+check("writing the same board twice changes nothing", voyages.with_board(new, text) == new)
+check("an issue without the markers is left alone", voyages.with_board("no markers here", text) is None
+      and voyages.with_board(voyages.END + " backwards " + voyages.START, text) is None)
 
 print("all passed" if not failed else f"{len(failed)} failed")
 sys.exit(1 if failed else 0)

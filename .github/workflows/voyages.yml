@@ -1,25 +1,27 @@
-name: the probe's board
+name: the probe's log
 
-# Once a voyage is a year out the probe offers to post it, which is an issue
-# on this repo titled "voyage: N.NN ly out, S scans (void SEED)" with one
-# line in a code block (probe/probe.js opens it, prefilled). This compiles
-# the open ones into voyages.json and commits it to the sky-data branch
-# beside the cards, the ghosts, the guest book and the tanks, since master
-# is protected; the page reads it from raw.githubusercontent.com
-# (tools/voyages.py). Closing an issue takes its voyage off the board. The
-# board is each traveller's longest, and a voyage whose issue was last
-# edited by someone other than its author is left out: the tool asks the API
-# who that was, with this job's token.
+# The probe keeps one log for everybody: issue #211. Once a voyage is a year
+# out the page offers to log it, which copies one line and opens the issue,
+# and the traveller pastes the line as a comment (probe/probe.js). This
+# compiles the comments into voyages.json and commits it to the sky-data
+# branch beside the cards, the ghosts, the guest book and the tanks, since
+# master is protected; the page reads it from raw.githubusercontent.com
+# (tools/voyages.py). It also rewrites the board in the issue itself, the
+# part of its body between two markers, which is what the issues permission
+# is for. Deleting a comment takes its voyage off the board, and so does
+# hiding one; a voyage whose comment was last edited by someone other than
+# its author is left out. Nothing a comment says is run, and nothing it says
+# but its numbers goes anywhere.
 on:
-  issues:
-    types: [opened, edited, closed, reopened, deleted]
+  issue_comment:
+    types: [created, edited, deleted]
   schedule:
     - cron: "7 13 * * *"    # once a day too, in case an event is missed
   workflow_dispatch:
 
 permissions:
   contents: write
-  issues: read
+  issues: write
 
 concurrency:
   group: sky-data            # the sky, guest book, tanks, ghosts and cards workflows push the same branch
@@ -27,15 +29,16 @@ concurrency:
 
 jobs:
   compile:
-    name: compile the board
-    if: github.event_name != 'issues' || startsWith(github.event.issue.title, 'voyage:')
+    name: compile the log
+    # A comment on any issue or pull request fires this; only the log's are worth a run. The number is ISSUE in tools/voyages.py.
+    if: github.event_name != 'issue_comment' || github.event.issue.number == 211
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - run: python tools/voyages.py --out "$RUNNER_TEMP/voyages.json"
+      - run: python tools/voyages.py --out "$RUNNER_TEMP/voyages.json" --issue
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - name: commit to sky-data if changed
@@ -54,5 +57,5 @@ jobs:
             echo "no change"
             exit 0
           fi
-          git commit -m "Post the voyages"
+          git commit -m "Log the voyages"
           git push origin sky-data

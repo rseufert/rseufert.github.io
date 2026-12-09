@@ -206,11 +206,14 @@ records, the best of each kind among every card), and the game reads it from
 there (`.github/workflows/cards.yml`). A card whose issue was last edited by
 someone other than its author is left out.
 
-The probe's board is the same once more: a voyage a year out or more offers
-to post itself as an issue titled `voyage:`, how far and how many scans, and
-`tools/voyages.py` compiles the open ones into `voyages.json` on `sky-data`
-(each traveller's longest, longest first, and the voyage that logged the
-most), where the probe reads it (`.github/workflows/voyages.yml`).
+The probe's board is kept another way: one issue for everybody,
+[#211](https://github.com/rseufert/rseufert.github.io/issues/211), whose
+comments are the voyages. A voyage a year out or more offers to log itself,
+how far and how many scans, which copies one line and opens the issue for it
+to be pasted into. `tools/voyages.py` compiles the comments into
+`voyages.json` on `sky-data` (each traveller's longest, longest first, and
+the voyage that logged the most), where the probe reads it, and rewrites the
+board at the top of the issue (`.github/workflows/voyages.yml`).
 `python3 tools/voyages_test.py` tries the tool on good voyages and doctored
 ones.
 
