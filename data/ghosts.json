@@ -1,5 +1,5 @@
 {
- "about": "Ghosts left in the backrooms: the open issues on rseufert/rseufert.github.io titled 'ghost:', each a last thirty seconds on a seed and level, newest first, read by tools/ghosts.py. This copy on master is the fallback; the live one is on the sky-data branch.",
- "updated": null,
- "ghosts": []
+ "about": "Ghosts left in the backrooms: the ones posted to the site's log, each a last thirty seconds on a seed and level, newest first, and the deepest descents, read by tools/ghosts.py.",
+ "ghosts": [],
+ "descents": []
 }

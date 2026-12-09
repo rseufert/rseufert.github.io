@@ -10,7 +10,7 @@ with the charter of Local 2053 on it.
 | `probe.js` | the whole thing: the course, the wireframes, the sky, the log and the clock |
 | `index.html`, `probe.css` | the page, the plaque (a `<details>`, no script) and the stylesheet |
 | `probe.png`, `share.jpg` | the home tile and the share image, captured from the canvas |
-| `../tools/voyages.py`, `../.github/workflows/voyages.yml` | the board: the voyages logged as comments on one issue, compiled into `voyages.json` and back into the issue |
+| `../tools/voyages.py`, `../.github/workflows/logs.yml` | the board: the voyages posted to the site's log, compiled into `voyages.json` |
 
 ## The clock
 
@@ -283,90 +283,46 @@ back at home.
 
 ## The board
 
-There is one log for everybody: [issue 211](https://github.com/rseufert/rseufert.github.io/issues/211)
-on this repo. Its comments are the voyages and the top of its body is the
-board. Once a voyage is a year out, a line under the probe's own log offers
-to log it: a link, and beside it the line that says what the voyage was,
+Once a voyage is a year out, a line under the probe's own log offers to log
+it: what the voyage was, a box for a name of up to twelve characters, and a
+button. Nobody signs in to anything. The name goes with one line,
 
     pv1:SEED:DAYS:SCANS:CHECK
 
 the sky, whole mission days out, how many things were scanned, and a check
 word over the rest (FNV-1a with a phrase on the end, in base 36), so a
 number changed by hand no longer adds up. The source is public, so it is an
-honour system with a lock on the door. A page cannot write a comment for
-anyone, and GitHub has no address that opens an issue with a comment
-already typed, so the link copies the line to the clipboard and opens the
-log in another tab, and the traveller pastes it. If the clipboard is not to
-be had the line is there to select (one tap takes all of it). Both are
-rewritten whenever the voyage is saved, every five seconds, so what is
-logged is the voyage as it stands; for a minute and a half after the link
-is pressed the line holds still, so that what is on the page is what is on
-the clipboard.
+honour system with a lock on the door. The line is made when the button is
+pressed, so what is logged is the voyage as it stands. The name is kept in
+the browser for next time, and nothing is sent until the button is pressed.
 
-`tools/voyages.py` reads the comments. In each it takes the first thing of
-that shape, whatever else the comment says, and throws it out if the check
-word is wrong, if it is under a year out, or if it claims more scans than
-its course can have had within reach (at most `1 + (DAYS + 421) / 1095.75`:
-the first thing is 380 days out or more, each after it three years or more
-past the last, and a scan reaches 800 days). A comment that has been hidden
-is left out, and so is one last edited by someone other than its author. It
-keeps each traveller's longest and writes them longest first, with the
-voyage that logged the most, to `voyages.json` on the `sky-data` branch,
-and with `--issue` it rewrites the board in the issue, the part of the body
-between `<!-- board:start -->` and `<!-- board:end -->`: a table of the 25
-longest and a line for the most logged, built from the checked numbers,
-logins and links and nothing else a comment said. The rest of the issue's
-text is anybody's to edit. `.github/workflows/voyages.yml` runs it when a
-comment on the issue is made, edited or deleted, and each hour. To take a
-voyage down, delete the comment, or hide it.
+The name and the line go to the site's log, a Google Sheet that only its
+owner can open, behind a script (`js/log.js` makes the form and posts it;
+`tools/sheet.gs` is the script; The log in the root README has the whole of
+it). The script checks the line the way the tool does and writes a row on
+the sheet's `voyages` page.
+
+`tools/voyages.py` reads that page each hour (`.github/workflows/logs.yml`).
+It trusts no row: the name has to be one a board will show, the cell has to
+be a voyage's line and nothing else, the check word has to match, and the
+voyage has to be a year out and claim no more scans than its course can
+have had within reach (at most `1 + (DAYS + 421) / 1095.75`: the first
+thing is 380 days out or more, each after it three years or more past the
+last, and a scan reaches 800 days). It keeps each name's longest and writes
+them longest first, with the voyage that logged the most, to `voyages.json`
+on the `sky-data` branch. To take a voyage down, delete its row.
+`tools/voyages_test.py` tries it on good voyages and doctored ones.
 
 The page reads the file from raw.githubusercontent.com and shows the eight
 longest, each with its light-years, its mission time, its scans and its
-sky, linked to its comment; a shorter voyage that logged more than any of
-them gets a line under the eight. `python3 tools/voyages_test.py` tries
-the tool, and checks its check word against the probe's own with node.
-
-## The sheet
-
-A comment wants a GitHub account. The other way in is a name. When
-`probe_sheet:` in `_config.yml` holds the address of the script in front of
-a Google Sheet, the layout's page carries it as `data-sheet` on the board,
-and under the link there is a box: a name of one to twelve letters or
-figures (spaces, dots, dashes and underscores inside it) and a button. The
-page posts `{name, line}` to the script as JSON in a plain-text body, which
-is what lets a page on one site post to another without asking leave
-first, with no cookie and no referrer, and shows what the one-word answer
-means: `ok`, `name`, `voyage`, `busy`, `full`. The name is kept in the
-browser (`probe-name`) for next time. Nothing is sent until the button is
-pressed.
-
-The script is `tools/probe-sheet.gs`, and its first lines say how to set
-it up: a new Google Sheet, Extensions, Apps Script, paste, deploy as a web
-app that runs as the owner and that anyone can reach. The sheet itself
-stays private. The script may touch that one sheet and no other file
-(`@OnlyCurrentDoc`). A post is checked the way the tool checks a comment,
-and a name has to start with a letter or a figure, so that no cell can be a
-formula; the columns are plain text. It takes twenty voyages a minute from
-everybody together and five thousand rows in all, and writes a voyage under
-a name once. A GET gives every row back as JSON, which is public: it is
-what the board would show anyway.
-
-`tools/voyages.py` asks for the rows whenever it runs, which the workflow
-does each hour, since nothing tells GitHub that a row was added. It trusts
-none of them: the name and the line are checked again, each name keeps its
-longest, and a name goes on the board plain, with no link, so it cannot be
-taken for the login spelled the same. If the sheet does not answer, the
-names it gave last time are kept from the published file. To take a voyage
-down, delete its row. `tools/probe_sheet_test.js` runs the script under
-node against a pretend sheet, and `tools/voyages_test.py` covers the rows.
-
-Anybody can post, and the source is public, so a made-up voyage under a
-made-up name is a few lines of anybody's code. The limits keep it small and
-the sheet's owner has the delete key; that is the whole defence.
+sky, and under them the voyage that logged the most if it is not among
+them. Anybody can post, so a made-up voyage under a made-up name is a few
+lines of anybody's code; the script's limits keep it small and the sheet's
+owner has the delete key.
 
 ## The tally
 
-The board is for travellers with a GitHub account, or a name. The tally is for
+The board is for travellers who give a name. The tally is for
 everybody: three totals, counted without knowing who. When the site's
 counter is on the page (GoatCounter, `_includes/counter.html`), `tally()`
 queues an event and `settleTally()` sends it through the counter's own
@@ -390,10 +346,6 @@ counts come. GoatCounter keeps its answers for up to four hours, so a scan
 does not show at once. The public counts are off until they are turned on
 in GoatCounter's site settings ("Allow adding visitor counts on your
 website").
-
-The issue's number is in three places: `LOG` in `probe.js` (and the two
-links in `index.html`), `ISSUE` in `tools/voyages.py`, and the `if:` in the
-workflow.
 
 ## Not done
 

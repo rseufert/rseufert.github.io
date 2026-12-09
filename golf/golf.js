@@ -993,18 +993,23 @@
         showRecords(true);
         showBoard(seed, t);
     }
-    // The card as an issue, prefilled; and under the scorecard, what it would take at the clubhouse.
+    // The card, posted to the site's log under a name (js/log.js): the name and the card's line go to a Google
+    // Sheet behind a script, and nobody signs in to anything. Under the scorecard, what it would take at the clubhouse.
+    var postForm = postLink && window.SiteLog ? window.SiteLog.form({
+        kind: "card", button: "post your card to the board",
+        data: function () { return mode === "card" ? { line: cardLine() } : null; },
+        done: function (name) { return "posted as " + name + ". the board is made up each hour."; }
+    }) : null;
+    if (postForm) postLink.appendChild(postForm);
     function postCard() {
-        var t = total(), p = parSoFar();
-        if (postLink) {
-            var line = cardLine();
-            var body = "course: " + hole.name + "\nseed: " + seed + "\ntotal: " + t + " (" + toPar(t - p) + ")\nholes: " + scores.join(" ") + (summary() ? "\n" + summary() : "") + "\n\n```\n" + line + "\n```\n\nPosted from rickseufert.com/golf/#seed=" + seed + ". Keep the code block as it is; a workflow reads open issues titled \"card:\" onto the clubhouse board, a player's best on each course. It is an honour system, like the one in the clubhouse. Closing the issue takes the card down.";
-            postLink.href = "https://github.com/rseufert/rseufert.github.io/issues/new?title=" + encodeURIComponent("card: " + t + " on " + hole.name + " (" + seed + ")") + "&body=" + encodeURIComponent(body);
-            postLink.hidden = false;
-            var take = wouldTake();
-            postLink.textContent = take.length ? "post your card: it would take " + (take.length === 1 ? "a clubhouse record" : take.length + " clubhouse records") : "post your card to the board";
-            postLink.title = take.length ? take.join(", ").toLowerCase() : "";
+        if (!postLink) return;
+        var take = wouldTake();
+        if (postForm) {
+            postForm.words(take.length ? "post your card: it would take " + (take.length === 1 ? "a clubhouse record" : take.length + " clubhouse records") : "post your card to the board");
+            postForm.note("");
         }
+        postLink.title = take.length ? take.join(", ").toLowerCase() : "";
+        postLink.hidden = false;
     }
     function happened() {
         var bits = flags.map(function (f) { var m = /^(sq|hood|ace)(\d)$/.exec(f); return !m ? "" : m[1] === "sq" ? "Something tall crossed the trees on hole " + m[2] + "." : m[1] === "hood" ? "Mt Hood erupted on hole " + m[2] + "." : "A hole in one at the " + m[2] + "th."; });
@@ -1160,8 +1165,7 @@
         return out;
     }
     // The clubhouse's records: the best of each kind among the cards posted,
-    // with the initials on the card and the name it was posted under, which
-    // is a link to the card.
+    // with the initials on the card and the name it was posted under.
     function clubhouseHtml() {
         if (!shared) return "<p class=\"small\">the records have not come down from the clubhouse; they are read from the sky-data branch, once.</p>";
         var out = "<table class=\"board records\">", any = false;
@@ -1169,7 +1173,7 @@
             var h = shared[r.key];
             if (!h || typeof h.v !== "number") { out += "<tr class=\"open\"><th>" + r.label + "</th><td class=\"where\"></td><td class=\"val\">—</td><td class=\"who\"></td></tr>"; return; }
             any = true;
-            var by = String(h.by || "someone"), link = /^https:\/\/github\.com\//.test(h.url || "") ? "<a href=\"" + esc(h.url).replace(/"/g, "&quot;") + "\" target=\"_blank\" rel=\"noopener\">" + esc(by) + "</a>" : esc(by);
+            var by = String(h.by || "someone"), link = esc(by);
             var where = esc(String(h.course || "").toLowerCase() + " · " + (h.when || "")) + " · " + link;
             var who = /^[A-Z0-9]{1,3}$/.test(h.initials || "") ? h.initials : by.replace(/[^a-z0-9]/gi, "").slice(0, 3).toUpperCase();
             out += "<tr><th>" + r.label + "<small>" + where + "</small></th><td class=\"where\">" + where + "</td><td class=\"val\">" + esc(r.show(h.v)) + "</td><td class=\"who" + (saved.initials && h.initials === saved.initials ? " mine" : "") + "\">" + esc(who) + "</td></tr>";
@@ -1201,8 +1205,8 @@
     }
 
     // ---- the clubhouse board ------------------------------------------------
-    // The cards posted as issues, compiled onto the sky-data branch by
-    // tools/cards.py: each player's best on each course. Fetched once, shown
+    // The cards posted to the site's log, compiled onto the sky-data branch by
+    // tools/cards.py: each name's best on each course. Fetched once, shown
     // under the card at the end of a round and from the bar.
     // What everybody has done, counted without knowing who: the site's counter (_includes/counter.html)
     // is told that a round was finished or a hole in one made, by name and nothing else, and its

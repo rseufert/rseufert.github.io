@@ -9,7 +9,7 @@ that walks when you are not looking. Find the way down. There is no bottom.
 | `backrooms.js` | the whole game: the generator, the renderer, the stalker, the sound |
 | `index.html`, `backrooms.css` | the page and its stylesheet |
 | `backrooms.png`, `share.jpg` | the home tile and the share image, captured from the game |
-| `../tools/ghosts.py`, `../.github/workflows/ghosts.yml` | the ghosts sent in, compiled from issues to `ghosts.json` on the `sky-data` branch |
+| `../tools/ghosts.py`, `../.github/workflows/logs.yml` | the ghosts and descents left, compiled from the site's log to `ghosts.json` on the `sky-data` branch |
 
 ## Drawing
 
@@ -112,13 +112,15 @@ are occluded like the figures are, by line of sight. The first one you see
 on a level gets a line of text and a tick.
 
 Seeds come from a dozen (`FLOORS`), so that visitors share floors; `#seed=`
-takes any number. The *leave your ghost* link opens a prefilled issue titled
-`ghost: level L of seed S` with the line in a code block; `ghosts.yml` runs
-`tools/ghosts.py`, which keeps the open ones that match the shape, newest
+takes any number. *Leave your ghost* asks for a name and sends it with the
+line to the site's log, a Google Sheet behind a script, with nobody signing
+in to anything (`js/log.js`, `tools/sheet.gs`; see The log in the root
+README). `logs.yml` runs `tools/ghosts.py` each hour, which reads the
+sheet's `ghosts` page, keeps the rows that match the shape, newest
 first, twenty a floor and four hundred in all, and commits `ghosts.json` to
 the `sky-data` branch, which the page fetches with `data/ghosts.json` on
-master as the fallback. Closing the issue lays the ghost to rest. Nothing in
-an issue is evaluated; a line that is not a ghost is left out.
+master as the fallback. Deleting the row lays the ghost to rest. Nothing in
+a row is evaluated; a line that is not a ghost is left out.
 
 ## Chalk
 
@@ -200,12 +202,11 @@ The clock in the corner is the level's, and it keeps running through FOUND.
 The way down records it: your best on each seed and level is kept, shown
 under the clock, and said on the drop screen. A descent is timed from the top
 of level 0 of a seed, through every FOUND, to wherever it gets, and shown
-under that; on each drop the *post your descent* link offers it as an issue
-titled `descent: level L in M:SS (seed S)` with one line,
-`bd1:SEED:LEVEL:SECONDS:FOUND`. A descent ends if an address jumps it to a
-level it did not walk to. `tools/ghosts.py` reads those too (level 1 to 60, at
-least five seconds a level), keeps each
-person's deepest then quickest on each seed (a hundred in all) as `descents`
+under that; on each drop *post your descent* offers it to the log under a
+name, as one line, `bd1:SEED:LEVEL:SECONDS:FOUND`. A descent ends if an address jumps it to a
+level it did not walk to. `tools/ghosts.py` reads those too, from the sheet's
+`descents` page (level 1 to 60, at least five seconds a level), keeps each
+name's deepest then quickest on each seed (a hundred in all) as `descents`
 in `ghosts.json`, and the title says the deepest three on the seed you are on.
 
 `window.Backrooms` exposes the generator and the state for poking at in the

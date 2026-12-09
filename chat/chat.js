@@ -11,10 +11,11 @@
 // and, if you ignore the elves, the Julia set. Escape reboots reality,
 // switches the strip to the elves' palette, dreams the photo on the home
 // page (js/hero.js), and ends on a high score table and the guest book,
-// which is an issue on the repo, web 0.9 style (tools/guestbook.py).
+// which is a page of the site's log, a sheet, signed with no account (js/log.js, tools/guestbook.py).
 //
-// All of it is here; nothing is sent anywhere. The conversation is kept
-// in localStorage so it carries from page to page. RESET starts over.
+// All of it is here; nothing is sent anywhere unless you SIGN the guest
+// book, which sends your name, your run and your message. The conversation
+// is kept in localStorage so it carries from page to page. RESET starts over.
 // XYZZY does what it has always done.
 (function () {
     "use strict";
@@ -466,7 +467,7 @@
             return (counted()
                 ? "no cookies. there is a counter, goatcounter, which is told the page, where you came from and how wide your screen is, and nothing that would know you tomorrow: no cookie, no fingerprint, and it keeps no address. the games also tell it when a thing happens, a round played, a probe launched, a death in the dungeon, and not to whom. the number in the footer is its count of everybody. a browser that asks not to be tracked is not counted. "
                 : "no cookies, no analytics. ")
-                + "the probe's log will take a name you type and send it to a sheet at google, with how far you went, but only if you press the button that says so. i keep our chat in your browser's own storage and nowhere else; RESET forgets it. the footer says plain html, no cookies, and it means it.";
+                + "the games will take a name you type and send it to a sheet of rick's at google, with your score, your ghost, your tank or your message for the guest book, but only when you press the button or type SIGN, and nobody signs in to anything. i keep our chat in your browser's own storage and nowhere else; RESET forgets it. the footer says plain html, no cookies, and it means it.";
         }],
         [/\bnetscape\b|\b800\s?[x×]\s?600\b|\best\.? 2016\b|\b2016\b|\bfooter\b/, "est. 2016. best viewed at 800×600 in netscape navigator, which is a joke, mostly. the footer has been saying it for ten years and will not stop."],
         // rick, about whom rickbot is not objective
@@ -1025,29 +1026,27 @@
         });
         return rows.join("\n");
     }
-    function issueURL() {
-        var r = run();
-        var body = "name: " + (S.name || "anonymous") + "\nmoves: " + r.moves + "\ndeaths: " + r.deaths + "\ntime: " + mmss(r.secs) +
-            "\nmessage: \n\n--\nSigned from rickseufert.com after escaping rickbot's dungeon. Keep the lines above as they are, except the message, which is yours (280 characters; links are dropped). A workflow reads open issues titled \"guestbook:\" into the guest book, and closing one takes it out.";
-        return "https://github.com/rseufert/rseufert.github.io/issues/new?title=" + encodeURIComponent("guestbook: " + (S.name || "anonymous")) + "&body=" + encodeURIComponent(body);
-    }
+    // Signing sends the name given on the way out, the run's numbers and a message to the site's log
+    // (js/log.js): a Google Sheet behind a script, and nobody signs in to anything. tools/guestbook.py
+    // reads the sheet into the book each hour. SIGN asks for the message; the next line typed is it.
     function sign() {
         if (!S.name) { line("Escape first. The guest book is for whoever got out.", "sys"); return; }
-        var url = issueURL();
-        var opened = window.open(url, "_blank", "noopener");
-        var p = document.createElement("p");
-        p.className = "sys";
-        p.appendChild(document.createTextNode(opened ? "the guest book is open in a new tab, a github issue, prefilled. write a message if you like and submit it. if it didn't open: " : "open the guest book, a github issue, prefilled: "));
-        var a = document.createElement("a");
-        a.href = url;
-        a.target = "_blank";
-        a.rel = "noopener";
-        a.textContent = "sign here \u2197";
-        p.appendChild(a);
-        log.appendChild(p);
-        log.scrollTop = log.scrollHeight;
-        S.lines.push(["sys", "SIGN opens the guest book, a github issue, prefilled."]);
+        if (!window.SiteLog || !window.SiteLog.on()) { line("the guest book is shut just now. the elves have the pen.", "sys"); return; }
+        S.stage = "signing";
         save();
+        line("a message for the book, " + S.name + "? up to 200 characters; links are dropped. NONE signs with no message. CANCEL leaves it unsigned.", "sys");
+    }
+    function signing(text) {
+        S.stage = "escaped";
+        save();
+        var t = text.toLowerCase(), r = run();
+        if (t === "cancel") { line("unsigned. the book stays as it was.", "sys"); return; }
+        line("signing\u2026", "sys", false);
+        window.SiteLog.post("guestbook", { name: S.name, moves: r.moves, deaths: r.deaths, time: mmss(r.secs), message: t === "none" ? "" : text.replace(/\s+/g, " ").slice(0, 280) }).then(function (word) {
+            line(word === "ok" ? "signed. the book is made up each hour, so give it that; GUESTBOOK reads it."
+                : word === "name" ? "the book would not take that name. AGAIN, and give another on the way out."
+                : window.SiteLog.say(word) + " SIGN tries again.", "sys");
+        });
     }
     function guestbook() {
         line("fetching the guest book\u2026", "sys");
@@ -1181,6 +1180,7 @@
         if (!text || busy) return;
         you(text);
         var t = text.toLowerCase();
+        if (S.stage === "signing") return signing(text);
         if (/\b(ialdabaoth|yaldabaoth|jaldabaoth)\b/.test(t) && S.stage !== "reveal" && S.stage !== "ending") return later(archon());
         if (S.stage === "dungeon" && t !== "reset") S.flags.resetting = 0;
         if (S.stage === "bot") {
@@ -1204,7 +1204,7 @@
             var list = record(name), mine = null;
             list.forEach(function (e) { if (e.name === name && !mine) mine = e; });
             later(table(list, mine), "art");
-            later("that's the local table, yours alone, in this browser. the guest book is shared, the web 0.9 way: it's an issue on github. type SIGN to open one, prefilled, or GUESTBOOK to read who's been through before you. AGAIN replays the dungeon.");
+            later("that's the local table, yours alone, in this browser. the guest book is shared: type SIGN to put your name and a message in it, no account needed, or GUESTBOOK to read who's been through before you. AGAIN replays the dungeon.");
             return;
         }
         if (S.stage === "escaped") {

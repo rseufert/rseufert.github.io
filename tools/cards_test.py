@@ -6,9 +6,10 @@
 Checks that the check word comes out the same as the game's (checkWord in
 golf/golf.js, run with node if there is one), that first and second
 generation cards are read, that a card changed by hand or carrying numbers
-no round could have had is thrown out, and that the clubhouse's records go
-to the oldest card with the best number. Touches nothing and asks the
-network nothing.
+no round could have had is thrown out, that the clubhouse's records go to
+the oldest card with the best number, and that the board made from the
+sheet's rows keeps each name's best on each course. Touches nothing and asks
+the network nothing.
 """
 import importlib.util
 import json
@@ -36,7 +37,7 @@ def signed(core):
 
 
 def body(line):
-    return "course: somewhere\n\n```\n" + line + "\n```\n\nPosted from the game."
+    return "  " + line + "\n"            # as a cell gives it, with space about it
 
 
 # The check word, against the game's own.
@@ -66,14 +67,15 @@ for name, text, want in [
     ("a letter twice", signed("gc2:20261111:35:3,5,4,3,6,3,4,4,3:-:d300,d310:RIK"), False),
     ("initials in lower case", signed(GOOD.replace(":RIK", ":rik")), False),
     ("a total that does not add up", signed(GOOD.replace(":35:", ":36:")), False),
-    ("two lines in the block", signed(GOOD) + "\n" + signed(GOOD), False),
+    ("two lines in the cell", signed(GOOD) + "\n" + signed(GOOD), False),
+    ("a card with something said after it", signed(GOOD) + " honest", False),
 ]:
     check(name, (cards.card(body(text)) is not None) == want)
 
 
 def posted(line, by, when, n):
     c = cards.card(body(line if line.startswith("gc1") else signed(line)))
-    c.update(by=by, when=when[:10], url=f"https://github.com/{cards.REPO}/issues/{n}", posted=when)
+    c.update(by=by, when=when[:10], posted=when)
     return c
 
 
@@ -87,6 +89,26 @@ for key, v, by in [("drive", 305, "rick"), ("putt", 30, "zack"), ("holeOut", 41,
                    ("fairways", 6, "zack"), ("greens", 8, "dash"), ("putts", 11, "dash")]:
     check(f"the record for {key} is {v}, by {by}", key in held and held[key]["v"] == v and held[key]["by"] == by)
 check("a drive matched later does not take the record", held["drive"]["initials"] == "RIK")
+check("a record names no address", "url" not in held["drive"])
+
+# The board from the sheet's rows.
+quiet = lambda *a: None
+rows = [
+    {"when": "2026-12-01T10:00:00.000Z", "name": "RIK", "course": "20261111", "total": "35", "line": signed(GOOD)},
+    {"when": "2026-12-02T10:00:00.000Z", "name": "rik", "course": "20261111", "total": "33", "line": signed("gc2:20261111:33:3,4,4,3,4,3,4,4,4:-:-:RIK")},   # the same name, better
+    {"when": "2026-12-03T10:00:00.000Z", "name": "RIK", "course": "20261111", "total": "40", "line": signed("gc2:20261111:40:4,5,4,4,6,4,4,5,4:-:-:RIK")},   # and worse
+    {"when": "2026-12-03T11:00:00.000Z", "name": "ZAK", "course": "20261112", "total": "36", "line": signed("gc2:20261112:36:4,4,4,4,4,4,4,4,4:-:-:-")},
+    {"when": "2026-12-03T12:00:00.000Z", "name": "=1+1", "course": "20261112", "total": "36", "line": signed("gc2:20261112:36:4,4,4,4,4,4,4,4,4:-:-:-")},
+    {"when": "2026-12-03T12:00:00.000Z", "name": "BAD", "course": "20261112", "total": "30", "line": signed("gc2:20261112:36:4,4,4,4,4,4,4,4,4:-:-:-").replace(":36:", ":30:")},
+    {"when": "soon", "name": "NOW", "course": "7", "total": "36", "line": signed("gc2:7:36:4,4,4,4,4,4,4,4,4:-:-:-")},
+]
+board = cards.compile_board(rows, say=quiet)
+check("each name's best on each course, newest first, a bad name and a doctored card left out",
+      [(c["by"], c["seed"], c["total"]) for c in board["cards"]] == [("ZAK", 20261112, 36), ("rik", 20261111, 33), ("NOW", 7, 36)])
+check("a card has its day and no address, and a when that is no time gives no day",
+      board["cards"][0]["when"] == "2026-12-03" and board["cards"][2]["when"] == "" and all("url" not in c and "posted" not in c for c in board["cards"]))
+check("the records are over every card, the beaten ones too", board["records"]["drive"]["v"] == 305 and board["records"]["round"]["v"] == 33)
+check("the board has no time of writing, so it changes only when a card does", "updated" not in board and cards.compile_board([], say=quiet)["cards"] == [])
 
 print("all passed" if not failed else f"{len(failed)} failed")
 sys.exit(1 if failed else 0)

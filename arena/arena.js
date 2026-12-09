@@ -72,7 +72,7 @@
         good.forEach(function (t) {
             var key = t.name.toLowerCase();
             if (programs[key]) return;
-            enlist(key, t.source, preamble(t.source), false, "#sent=" + key, sentEl, t.wins + " of " + t.of + ", by " + String(t.by || "?").slice(0, 40), /^https:\/\/github\.com\//.test(t.url || "") ? t.url : null);
+            enlist(key, t.source, preamble(t.source), false, "#sent=" + key, sentEl, t.wins + " of " + t.of + ", by " + String(t.by || "?").slice(0, 40), null);
             if (wantSent === key) { load(t.source); wantSent = null; }
         });
     }
@@ -190,7 +190,8 @@
     var running = null;
     $("arena-send").addEventListener("click", function () {
         if (running) return;
-        var g = G.start(source.value);
+        ran = source.value;
+        var g = G.start(ran);
         if (g.over) { errorsEl.textContent = g.errors.join("\n"); statusEl.textContent = "it can't go in yet. see below."; return; }
         errorsEl.textContent = "";
         running = g;
@@ -206,19 +207,19 @@
             else statusEl.textContent = g.name + " won " + g.wins + " of " + g.total + (g.faults.length ? ", and faulted (" + g.faults[0] + ")" : "") + ". it needs " + G.BAR + " without a fault to be listed.";
         })();
     });
+    // A tank that got through is sent in through the site's log (js/log.js): a name and the program go to a
+    // Google Sheet behind a script, and nobody signs in to anything. A workflow refights it each hour
+    // (tools/tanks.py) and lists it with the others, under the name it was sent in by.
+    var ran = "";                // the program that ran the gauntlet, which is the one sent, whatever the editor says by then
+    var sendForm = window.SiteLog ? window.SiteLog.form({
+        kind: "tank", button: "send it in", label: "it qualifies. under a name",
+        data: function () { return ran ? { source: ran } : null; },
+        done: function (name) { return "sent in as " + name + ". it is refought and listed within the hour."; }
+    }) : null;
     function offer(g) {
-        var body = "record: " + g.wins + " of " + g.total + " duels against the presets, seeds " + G.SEEDS[0] + " to " + G.SEEDS[G.SEEDS.length - 1] + "\n\n```asm\n" + source.value.replace(/```/g, "'''") + "\n```\n\nSent from rickseufert.com/arena/. Keep the program in the code block as it is; a workflow refights it through the gauntlet and lists it among the tanks sent in if it wins " + G.BAR + " without a fault. Closing the issue takes it out.";
-        var title = "tank: " + g.name;
-        var full = "https://github.com/rseufert/rseufert.github.io/issues/new?title=" + encodeURIComponent(title) + "&body=" + encodeURIComponent(body);
-        var short = full.length > 7000;      // too long for an address: the body goes by the clipboard
-        statusEl.textContent = g.name + " won " + g.wins + " of " + g.total + ". it qualifies: ";
-        var a = document.createElement("a");
-        a.href = short ? "https://github.com/rseufert/rseufert.github.io/issues/new?title=" + encodeURIComponent(title) : full;
-        a.target = "_blank"; a.rel = "noopener";
-        a.textContent = short ? "open the issue and paste (the body is copied as you click)" : "send it in as an issue on github";
-        if (short) a.addEventListener("click", function () { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(body); });
-        statusEl.appendChild(a);
-        statusEl.appendChild(document.createTextNode(". a workflow refights it and lists it, under your github name."));
+        var can = sendForm && !sendForm.hidden;
+        statusEl.textContent = g.name + " won " + g.wins + " of " + g.total + (can ? ". " : ". it qualifies, but there is nowhere to send it just now.");
+        if (can) { sendForm.note(""); statusEl.appendChild(sendForm); }
     }
     function recall() {
         var m = /[#&]r=([A-Za-z0-9+/=]+)/.exec(location.hash);

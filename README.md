@@ -54,13 +54,53 @@ four hours, so none of these moves at once. A browser that asks not to be
 tracked has no counter on its page: it is not counted, not asked, and its
 footer has no number.
 
-The probe is also the one page that will send something a visitor typed.
-When `probe_sheet:` in `_config.yml` names a script in front of a Google
-Sheet (`tools/probe-sheet.gs`, which says how to make one), the probe
-offers to log a voyage under a name: the name and one line saying how far
-and how many scans are posted to that script when the button is pressed,
-with no cookie and no referrer, and not before. Google sees the request as
-it sees any. Empty, and the box is not on the page.
+## The log
+
+The games keep their boards with nobody signing in to anything. The log is
+one Google Sheet that only its owner can open, with a page for each game,
+behind a script of its own, `tools/sheet.gs`, whose first lines say how to
+set it up. Its address is `sheet:` in `_config.yml`; the layout puts it on
+the body as `data-sheet`, and `js/log.js` gives each game a form for it: a
+name of up to twelve characters, a button, and the answer.
+
+| page of the sheet | from | what is posted with the name | compiled by | into |
+|---|---|---|---|---|
+| `voyages` | the probe | one line: how far and how many scans | `tools/voyages.py` | `voyages.json` |
+| `cards` | golf | the card's line | `tools/cards.py` | `cards.json` |
+| `ghosts`, `descents` | the backrooms | the last thirty seconds; how deep and how fast | `tools/ghosts.py` | `ghosts.json` |
+| `guestbook` | rickbot's dungeon | moves, deaths, a time and a message | `tools/guestbook.py` | `guestbook.json` |
+| `tanks` | the arena | a tank's program | `tools/tanks.py` | `tanks.json` |
+
+The script is the door, not the judge. It checks that a post has the shape
+of what it says it is, takes only a short plain name, takes nothing that a
+sheet would read as a formula, limits how fast and how many, and writes a
+row. `.github/workflows/logs.yml` runs the tools each hour, since nothing
+tells GitHub when a row is added: each asks the script for its page
+(`tools/sheet.py`), checks every row again, a card against its course and a
+tank by refighting it, and the boards go to the `sky-data` branch, where
+the pages read them. A tool whose page did not come writes nothing and its
+board stays as it was. To take anything down, delete its row in the sheet.
+
+Anybody can post, and the source is public, so a made-up score under a
+made-up name is a few lines of anybody's code. The limits keep it small and
+the sheet's owner has the delete key; that is the whole defence. The guest
+book's name and message and a tank's program are anybody's words: links are
+dropped from the first two, and the pages show all of it as text.
+
+Nothing goes to the sheet until a button is pressed, or SIGN is typed in
+the dungeon, and then the name and what is in the table above, with no
+cookie and no referrer. Google sees the request as it sees any. With
+`sheet:` empty no page offers to post and the tools read nothing. After
+changing `tools/sheet.gs` the sheet's owner pastes it over the old one and
+deploys a new version; the address stays the same.
+
+```bash
+node tools/sheet_test.js       # the script, against a pretend sheet
+python3 tools/boards_test.py   # the sheet reader, the ghosts, the guest book and the tanks
+python3 tools/cards_test.py    # the cards
+python3 tools/voyages_test.py  # the voyages
+```
+
 
 After it comes `_includes/anchor.html`, for one browser. Chrome on an iPhone,
 sent straight to a part of a page (`/#projects`), keeps the top of the page
@@ -189,12 +229,11 @@ came through the strip, and the window becomes a text adventure in the old
 style through a dungeon made of the site. Escaping reboots reality, puts
 the elves' palette on the strip, dreams the home page's photo through a
 Julia set (`js/hero.js`), and ends on a high score table and the guest
-book. The table is local; the guest book is shared, web 0.9 style: SIGN
-opens a prefilled issue on this repo titled `guestbook: NAME`, and
-`guestbook.yml` compiles the open ones into `guestbook.json` on the
-`sky-data` branch (`tools/guestbook.py`), where the chat reads it;
-`data/guestbook.json` on `master` is the fallback. Close an issue to take
-an entry out. The rest runs in the page; the conversation is kept in
+book. The table is local; the guest book is shared: SIGN asks for a message
+and sends it with the name and the run to the site's log (see The log),
+and `tools/guestbook.py` compiles the sheet's page into `guestbook.json` on
+the `sky-data` branch, where the chat reads it; `data/guestbook.json` on
+`master` is the fallback. The rest runs in the page;an entry out. The rest runs in the page; the conversation is kept in
 localStorage, and RESET starts over.
 
 `arena/` is an homage to AT-Robots: write a tank in a small assembly
@@ -206,9 +245,9 @@ rickbot's dungeon, where FIGHT in the arena room borrows a preset;
 ports and the rules are at the foot of the page and the top of the engine.
 A visitor's tank is kept in named slots in the browser, as a file, or in a
 share link, and can be sent in: the gauntlet (`arena/arena-gauntlet.js`)
-duels it against every preset, and if it wins 30 of 44 it goes in as an
-issue titled `tank: NAME`, which `tanks.yml` refights with `tools/tanks.py`
-and lists in `tanks.json` on the `sky-data` branch for the page to show.
+duels it against every preset, and if it wins 30 of 44 it goes into the
+site's log under a name; `tools/tanks.py` refights it each hour
+and lists it in `tanks.json` on the `sky-data` branch for the page to show.
 
 ```bash
 node arena/arena_test.js      # every preset assembles and every pairing ends; who beats whom
@@ -223,29 +262,22 @@ the arena and golf load it.
 at 60 Hz, and something that only moves while you are not looking. Whoever
 it finds leaves a ghost, their last thirty seconds, which walks the same
 seed and level again for them and for whoever comes next. A ghost lives in
-the browser until it is left, which opens an issue titled `ghost: level L of
-seed S`; `ghosts.yml` compiles the open ones with `tools/ghosts.py` into
+the browser until it is left under a name, which sends it to the site's log;
+`tools/ghosts.py` compiles the sheet's page into
 `ghosts.json` on the `sky-data` branch, with `data/ghosts.json` on `master`
-as the fallback. Close an issue to lay one to rest.
+as the fallback. Delete the row to lay one to rest.
 
 The clubhouse board is the same again: a finished round of golf offers to
-post its card as an issue titled `card:`, `tools/cards.py` compiles the open
-ones into `cards.json` on `sky-data` (each player's best on each course, the
+post its card under a name, `tools/cards.py` compiles the sheet's page
+into `cards.json` on `sky-data` (each name's best on each course, the
 par worked out from the seed with the game's own shuffle, and the clubhouse's
 records, the best of each kind among every card), and the game reads it from
-there (`.github/workflows/cards.yml`). A card whose issue was last edited by
-someone other than its author is left out.
+there.
 
-The probe's board is kept another way: one issue for everybody,
-[#211](https://github.com/rseufert/rseufert.github.io/issues/211), whose
-comments are the voyages. A voyage a year out or more offers to log itself,
-how far and how many scans, which copies one line and opens the issue for it
-to be pasted into. `tools/voyages.py` compiles the comments into
-`voyages.json` on `sky-data` (each traveller's longest, longest first, and
-the voyage that logged the most), where the probe reads it, and rewrites the
-board at the top of the issue (`.github/workflows/voyages.yml`).
-`python3 tools/voyages_test.py` tries the tool on good voyages and doctored
-ones.
+The probe's board too: a voyage a year out or more offers to log itself
+under a name, how far and how many scans, and `tools/voyages.py` compiles
+the sheet's page into `voyages.json` on `sky-data` (each name's longest,
+longest first, and the voyage that logged the most), where the probe reads it.
 
 `intro/` is a cracktro, the screen that played before a cracked game loaded:
 a plasma, a starfield, copper bars, the logo extruded and turning, a sine

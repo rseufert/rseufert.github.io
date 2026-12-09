@@ -13,7 +13,7 @@ dialect, pick opponents from the presets, and watch them fight.
 | `index.html`, `arena.css` | the page and its stylesheet; the dialect reference is at the foot of the page |
 | `arena-gauntlet.js` | the gauntlet a tank sent in has to get through; runs in the page and in node |
 | `arena_test.js` | the headless test, `node arena/arena_test.js` |
-| `tools/tanks.py`, `.github/workflows/tanks.yml` | the tanks sent in, refought and compiled from issues |
+| `tools/tanks.py`, `.github/workflows/logs.yml` | the tanks sent in, refought and compiled from the site's log |
 | `data/tanks.json` | the sent-in list's fallback copy on master |
 | `arena.png`, `share.jpg` | the home tile and the share image |
 
@@ -103,18 +103,21 @@ the gauntlet in the page (`arena-gauntlet.js`): a duel against each of the
 eleven presets over seeds 1 to 4, 44 in all, one a turn so the page keeps up.
 The bar is 30 wins without a fault (the starter wins 24, RICK 20, SNIPER 26,
 JOSH 31, SNOOP 31, HERON 33), a `#name` of up to 12 characters that is not a preset's, and a
-program under 16 000 characters. A tank that passes is offered a prefilled
-GitHub issue titled `tank: NAME` with the program in a code block (or, if
-too long for an address, the body goes by the clipboard). `tanks.yml` runs
-on issue events and daily: `tools/tanks.py` reads the open `tank:` issues,
-takes each program out of its code block, refights it through the same
-gauntlet in node, and writes the ones that pass, best record first and one a
-name, to `tanks.json` on the `sky-data` branch; the page reads it from
-raw.githubusercontent.com, falling back to `data/tanks.json`, and lists
-them under the presets with their record and the sender's GitHub name, to
-fight or to read. Closing an issue takes a tank out. The programs run only
-inside the interpreter, which is bounded, and the page puts names and
-programs in as text.
+program under 16 000 characters. A tank that passes is asked for a name to
+be sent in under, and the name and the program go to the site's log, a
+Google Sheet behind a script, with nobody signing in to anything
+(`js/log.js`, `tools/sheet.gs`; see The log in the root README). What is
+sent is the program that ran the gauntlet, whatever the editor says by
+then. `logs.yml` runs each hour: `tools/tanks.py` reads the sheet's `tanks`
+page, refights each program through the same gauntlet in node, and writes
+the ones that pass, best record first and one a name, to `tanks.json` on
+the `sky-data` branch; the page reads it from raw.githubusercontent.com,
+falling back to `data/tanks.json`, and lists them under the presets with
+their record and the name they were sent in under, to fight or to read. The
+file carries a mark, a digest of the rows and of the arena's scripts, and
+an hour in which the mark has not changed refights nothing. Deleting a row
+takes a tank out. The programs run only inside the interpreter, which is
+bounded, and the page puts names and programs in as text.
 
 ## Everybody
 

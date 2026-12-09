@@ -671,24 +671,37 @@
         try { localStorage.setItem(GKEY, JSON.stringify(g.slice(0, 40))); } catch (e) { /* a visit's worth */ }
         offer(ghost);
     }
+    // A ghost is left, and a descent posted, through the site's log (js/log.js): a name and one line go to a
+    // Google Sheet behind a script, and nobody signs in to anything. The ghosts' workflow reads both pages of
+    // the sheet into ghosts.json (tools/ghosts.py), and whoever walks this seed and level meets the ghost.
+    var ghostForm = ghostLink && window.SiteLog ? window.SiteLog.form({
+        kind: "ghost", button: "leave your ghost",
+        data: function () { return lastGhost ? { line: lastGhost.path } : null; },
+        done: function (name) { return "left as " + name + ". it walks here within the hour."; }
+    }) : null;
+    if (ghostForm) ghostLink.appendChild(ghostForm);
     function offer(ghost) {
         lastGhost = ghost;
-        if (!ghostLink) return;
-        var body = "seed: " + ghost.seed + "\nlevel: " + ghost.level + "\nfound: " + ghost.when + "\n\n```\n" + ghost.path + "\n```\n\nLeft from rickseufert.com/backrooms/#seed=" + ghost.seed + "&level=" + ghost.level + ": the last thirty seconds before it found me. Keep the code block as it is; a workflow reads open issues titled \"ghost:\" into the backrooms, where whoever walks this seed and level will meet it. Closing the issue lays it to rest.";
-        ghostLink.href = "https://github.com/rseufert/rseufert.github.io/issues/new?title=" + encodeURIComponent("ghost: level " + ghost.level + " of seed " + ghost.seed) + "&body=" + encodeURIComponent(body);
-        ghostLink.textContent = "leave your ghost (level " + ghost.level + ")";
+        if (!ghostLink || !ghostForm) return;
+        ghostForm.words("leave your ghost (level " + ghost.level + ")");
+        ghostForm.note("");
         ghostLink.hidden = false;
     }
-    // A descent, posted the way the golf card is: an issue titled "descent:"
-    // with one line, bd1:SEED:LEVEL:SECONDS:FOUND, which the ghosts' workflow
-    // reads into ghosts.json beside them (tools/ghosts.py); the best on this
-    // seed are shown on the way in. An honour system, like the clubhouse.
+    // A descent is one line, bd1:SEED:LEVEL:SECONDS:FOUND; the best on this seed are shown on the way in.
+    // An honour system, like the clubhouse.
+    var descentLine = "";
+    var descentForm = descentLink && window.SiteLog ? window.SiteLog.form({
+        kind: "descent", button: "post your descent",
+        data: function () { return descentLine ? { line: descentLine } : null; },
+        done: function (name) { return "posted as " + name + ". the board is made up each hour."; }
+    }) : null;
+    if (descentForm) descentLink.appendChild(descentForm);
     function offerDescent(D) {
-        if (!descentLink || !D || D.deepest < 1) return;
-        var secs = Math.round(D.t), line = "bd1:" + D.seed + ":" + D.deepest + ":" + secs + ":" + D.found;
-        var body = "seed: " + D.seed + "\ndeepest: level " + D.deepest + "\ntime: " + clockText(secs) + "\nfound: " + D.found + "\n\n```\n" + line + "\n```\n\nFrom rickseufert.com/backrooms/#seed=" + D.seed + ", timed from the top of level 0. Keep the code block as it is; a workflow reads open issues titled \"descent:\" into the backrooms, where the deepest on each seed are shown on the way in. An honour system. Closing the issue takes it down.";
-        descentLink.href = "https://github.com/rseufert/rseufert.github.io/issues/new?title=" + encodeURIComponent("descent: level " + D.deepest + " in " + clockText(secs) + " (seed " + D.seed + ")") + "&body=" + encodeURIComponent(body);
-        descentLink.textContent = "post your descent (level " + D.deepest + ", " + clockText(secs) + ")";
+        if (!descentLink || !descentForm || !D || D.deepest < 1) return;
+        var secs = Math.round(D.t);
+        descentLine = "bd1:" + D.seed + ":" + D.deepest + ":" + secs + ":" + D.found;
+        descentForm.words("post your descent (level " + D.deepest + ", " + clockText(secs) + ")");
+        descentForm.note("");
         descentLink.hidden = false;
     }
     // The deepest descents posted on a seed, deepest first, then quickest.

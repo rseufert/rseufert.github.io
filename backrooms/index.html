@@ -36,7 +36,8 @@ thirty seconds, walking the same halls for whoever comes next. Find the way down
 
 <div class="bar">
   <p class="hint"><kbd>w a s d</kbd> or arrows walk &middot; mouse looks &middot; <kbd>shift</kbd> runs &middot; <kbd>f</kbd> is static &middot; <kbd>c</kbd> is chalk &middot; <kbd>`</kbd> is root &middot; <kbd>esc</kbd> pauses &middot; on a phone, left thumb walks, right thumb looks, and the corner button pauses</p>
-  <p class="buttons"><button type="button" id="backrooms-sound">sound</button> <button type="button" id="backrooms-full">fullscreen</button> <button type="button" id="backrooms-root">root</button> <button type="button" id="backrooms-reset">start over</button> <a class="button" id="backrooms-ghost" href="https://github.com/rseufert/rseufert.github.io/issues/new" target="_blank" rel="noopener" hidden>leave your ghost</a> <a class="button" id="backrooms-descent" href="https://github.com/rseufert/rseufert.github.io/issues/new" target="_blank" rel="noopener" hidden>post your descent</a> <output id="backrooms-depth" class="depth"></output></p>
+  <p class="buttons"><button type="button" id="backrooms-sound">sound</button> <button type="button" id="backrooms-full">fullscreen</button> <button type="button" id="backrooms-root">root</button> <button type="button" id="backrooms-reset">start over</button> <output id="backrooms-depth" class="depth"></output></p>
+  <div class="posts"><div id="backrooms-ghost" hidden></div><div id="backrooms-descent" hidden></div></div>
 </div>
 
 <p>The drawing is the kind the arcades did before they had pixels to spare: every wall, floor tile and
@@ -51,10 +52,10 @@ insisted on. If you have been to the bazaar, the place is in colour.</p>
 <p>When it finds you, your last thirty seconds stay behind: a pale figure that walks them again, and
 again, and is found where you were found, on that seed and that level, for you and for whoever comes
 after. Seeds come from a dozen, so the floors are shared. A ghost lives in your browser until you
-<em>leave</em> it, which opens an issue on the repo with the half minute in a code block; a workflow
-reads the open ones into the backrooms for everyone
-(<a href="https://github.com/rseufert/rseufert.github.io/blob/master/tools/ghosts.py">tools/ghosts.py</a>),
-and closing the issue lays it to rest. They cannot see you. It cannot see them.</p>
+<em>leave</em> it under a name, which sends the name and the half minute to the site's log, a sheet of
+Rick's at Google, with nobody signing in to anything; a workflow reads the sheet into the backrooms for
+everyone each hour
+(<a href="https://github.com/rseufert/rseufert.github.io/blob/master/tools/ghosts.py">tools/ghosts.py</a>). They cannot see you. It cannot see them.</p>
 
 <p>Three more things, for when it stands in the one corridor you need. <kbd>c</kbd> is <em>chalk</em>: a circle on
 the floor round where you stand, which it will not cross, for twenty seconds, three pieces a level; the

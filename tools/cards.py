@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Compile the clubhouse board from the cards posted as issues into cards.json.
+"""Compile the clubhouse board from the cards posted to the site's log into cards.json.
 
 A round of golf (golf/golf.js) ends with a card, and the page offers to post
-it to the board, which opens a prefilled issue on this repo titled
-"card: TOTAL on COURSE (SEED)" with the card in a fenced code block. This
-script reads the open issues with that title, checks each card is a card and
+it to the board under a name, which sends the name and the card's line to the
+site's log, a Google Sheet behind a script (tools/sheet.gs, tools/sheet.py).
+This script reads the sheet's cards page, checks each card is a card and
 nothing else, works out the course's par from the seed the way the game does,
-keeps each player's best on each course, and writes them newest first, with
+keeps each name's best on each course, and writes them newest first, with
 the clubhouse's records: the best of each kind among every card posted. A
-workflow runs it when an issue changes and commits the result to the sky-data
-branch, where the page reads it (.github/workflows/cards.yml). Closing an
-issue takes its card off the board.
+workflow runs it each hour and commits the result to the sky-data branch,
+where the page reads it (.github/workflows/logs.yml). Deleting a row takes
+its card off the board.
 
     python3 tools/cards.py               # write data/cards.json
     python3 tools/cards.py --out FILE    # write FILE instead
@@ -37,26 +37,18 @@ system with a lock on the door. A number outside what the course allows
 (more fairways than there are par fours and fives, a 500 yard drive) throws
 the card out.
 
-An issue's body can be edited after it is posted, by its author or by anyone
-with write access to the repo. With a token, each issue's last editor is read
-(GraphQL), and a card whose issue was last edited by someone other than its
-author is left out: it is no longer that player's card. Without a token the
-check is skipped and the output says so.
-
-Nothing in an issue is evaluated; a line that is not one of those shapes is
-left out. GITHUB_TOKEN, if set, is used for the API.
+Nothing in a row is evaluated; a line that is not one of those shapes is
+left out, and so is a row whose name is not one a board will show.
 """
 import argparse
-import datetime
-import json
-import os
 import re
-import urllib.request
+import sys
 from pathlib import Path
 
-REPO = "rseufert/rseufert.github.io"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sheet  # noqa: E402
+
 OUT = Path(__file__).resolve().parent.parent / "data" / "cards.json"
-PREFIX = "card:"
 CARD = re.compile(r"^gc1:(\d{1,8}):(\d{1,2}):((?:\d{1,2},){8}\d{1,2}):(-|(?:(?:sq|hood|ace)\d(?:,(?:sq|hood|ace)\d)*))$")
 CARD2 = re.compile(r"^(gc2:(\d{1,8}):(\d{1,2}):((?:\d{1,2},){8}\d{1,2}):(-|(?:(?:sq|hood|ace)\d(?:,(?:sq|hood|ace)\d)*))"
                    r":(-|[dponfgu]\d{1,4}(?:,[dponfgu]\d{1,4})*):(-|[A-Z0-9]{1,3})):([0-9a-z]{1,7})$")
@@ -113,56 +105,9 @@ def check_word(text):
             return out
 
 
-def editors():
-    """Who wrote and who last edited each open issue, by number; None without a token (GraphQL wants one)."""
-    token = os.environ.get("GITHUB_TOKEN")
-    if not token:
-        return None
-    owner, name = REPO.split("/")
-    query = ("query($owner:String!,$name:String!,$after:String){repository(owner:$owner,name:$name){"
-             "issues(states:OPEN,first:100,after:$after){pageInfo{hasNextPage endCursor}"
-             "nodes{number lastEditedAt author{login} editor{login}}}}}")
-    out, after = {}, None
-    while True:
-        req = urllib.request.Request(
-            "https://api.github.com/graphql",
-            data=json.dumps({"query": query, "variables": {"owner": owner, "name": name, "after": after}}).encode(),
-            headers={"Authorization": "Bearer " + token, "Content-Type": "application/json", "User-Agent": "rickseufert.com golf"})
-        with urllib.request.urlopen(req, timeout=60) as r:
-            reply = json.load(r)
-        if reply.get("errors"):
-            raise SystemExit(f"could not read who edited the issues: {reply['errors']}")
-        page = reply["data"]["repository"]["issues"]
-        for n in page["nodes"]:
-            out[n["number"]] = {"author": (n.get("author") or {}).get("login"), "editor": (n.get("editor") or {}).get("login"),
-                                "edited": n.get("lastEditedAt")}
-        if not page["pageInfo"]["hasNextPage"]:
-            return out
-        after = page["pageInfo"]["endCursor"]
-
-
-def issues():
-    out, page = [], 1
-    while True:
-        req = urllib.request.Request(
-            f"https://api.github.com/repos/{REPO}/issues?state=open&per_page=100&page={page}",
-            headers={"Accept": "application/vnd.github+json", "User-Agent": "rickseufert.com golf"})
-        if os.environ.get("GITHUB_TOKEN"):
-            req.add_header("Authorization", "Bearer " + os.environ["GITHUB_TOKEN"])
-        with urllib.request.urlopen(req, timeout=60) as r:
-            batch = json.load(r)
-        out += [i for i in batch if "pull_request" not in i]
-        if len(batch) < 100:
-            return out
-        page += 1
-
-
-def card(body):
-    """The first fenced code block, if it is one card line and nothing else."""
-    m = re.search(r"```[^\n]*\n(.*?)\n```", body or "", re.S)
-    if not m:
-        return None
-    line = m.group(1).strip()
+def card(text):
+    """A card from its line, if it is one card line and nothing else."""
+    line = (text or "").strip()
     c, stats, initials, v = CARD.match(line), {}, "", 1
     if not c:
         c2 = CARD2.match(line)
@@ -198,7 +143,7 @@ def card(body):
 def records(cards):
     """The best of each kind among the cards, oldest first, so a record stands until it is beaten, not matched."""
     best = {}
-    for c in sorted(cards, key=lambda c: (c["posted"], c["url"])):
+    for c in sorted(cards, key=lambda c: c["posted"]):
         numbers = dict(c.get("stats") or {}, total=c["total"], birdies=sum(1 for h, p in zip(c["holes"], c["pars"]) if h < p))
         for key, field, lower in RECORDS:
             if field not in numbers:
@@ -209,8 +154,45 @@ def records(cards):
             if key in best and (n >= best[key]["v"] if lower else n <= best[key]["v"]):
                 continue
             best[key] = {"v": n, "by": c["by"], "initials": c.get("initials", ""), "course": c["course"], "seed": c["seed"],
-                         "when": c["when"], "url": c["url"]}
+                         "when": c["when"]}
     return best
+
+
+def compile_board(rows, say=print):
+    """The board from the sheet's rows: each name's best on each course, newest first, and the records among every card."""
+    cards, best, every = [], {}, []
+    for n, r in sorted(enumerate(rows, 2), key=lambda nr: sheet.when(nr[1]), reverse=True):     # row 1 of the page is its header
+        by = sheet.name(r)
+        if not by:
+            say(f"row {n}: not a name; skipped")
+            continue
+        c = card(r.get("line"))
+        if not c:
+            say(f"row {n}, by {by}: not a card; skipped")
+            continue
+        key = (by.lower(), c["seed"])
+        c.update(by=by, when=sheet.day(r), posted=sheet.when(r))
+        every.append(c)
+        if key in best and best[key]["total"] <= c["total"]:
+            say(f"row {n}: {by} has a better card on {c['seed']}; skipped")
+            continue
+        if key in best:
+            cards.remove(best[key])
+        best[key] = c
+        cards.append(c)
+        say(f"row {n}: {by} {c['total']} ({c['toPar']:+d}) on {c['course']} {c['seed']}")
+    cards.sort(key=lambda c: c["posted"], reverse=True)
+    cards = cards[:MOST]
+    held = records(every)
+    for key, r in held.items():
+        say(f"record: {key} {r['v']} by {r['by']} on {r['course']} {r['seed']}")
+    for c in every:
+        c.pop("posted", None)
+    return {
+        "about": "The clubhouse board: the cards posted to the site's log, each a round of nine on a course of the day, a name's best on each course, newest first, read by tools/cards.py. An honour system, like the one in the clubhouse.",
+        "cards": cards,
+        "records": held,
+    }
 
 
 def main():
@@ -221,48 +203,12 @@ def main():
     if args.pars is not None:
         print(NAMES[args.pars % len(NAMES)], pars_of(args.pars))
         return
-    posted = [i for i in issues() if i["title"].lower().startswith(PREFIX)]
-    posted.sort(key=lambda i: i["created_at"], reverse=True)
-    edits = editors()
-    if edits is None:
-        print("no GITHUB_TOKEN: who last edited each issue was not checked")
-    cards, best, every = [], {}, []
-    for issue in posted:
-        e = (edits or {}).get(issue["number"])
-        if e and e["editor"] and e["editor"] != e["author"]:
-            print(f"#{issue['number']}: last edited by {e['editor']}, not by {e['author']} who posted it; skipped")
-            continue
-        c = card(issue.get("body"))
-        if not c:
-            print(f"#{issue['number']}: not a card; skipped")
-            continue
-        key = (issue["user"]["login"], c["seed"])
-        c.update(by=issue["user"]["login"], when=issue["created_at"][:10], url=issue["html_url"], posted=issue["created_at"])
-        every.append(c)
-        if key in best and best[key]["total"] <= c["total"]:
-            print(f"#{issue['number']}: {c['by']} has a better card on {c['seed']}; skipped")
-            continue
-        if key in best:
-            cards.remove(best[key])
-        best[key] = c
-        cards.append(c)
-        print(f"#{issue['number']}: {c['by']} {c['total']} ({c['toPar']:+d}) on {c['course']} {c['seed']}")
-    cards.sort(key=lambda c: c["when"], reverse=True)
-    cards = cards[:MOST]
-    held = records(every)
-    for key, r in held.items():
-        print(f"record: {key} {r['v']} by {r['by']} on {r['course']} {r['seed']}")
-    for c in every:
-        c.pop("posted", None)
-    board = {
-        "about": f"The clubhouse board: the open issues on {REPO} titled 'card:', each a round of nine on a course of the day, a player's best on each course, newest first, read by tools/cards.py. An honour system, like the one in the clubhouse.",
-        "updated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "cards": cards,
-        "records": held,
-    }
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(board, indent=1, ensure_ascii=False) + "\n")
-    print(f"{len(cards)} cards of {len(posted)} posted, {len(held)} records; wrote {args.out}")
+    rows = sheet.rows("cards")
+    if rows is None:
+        print("the board is left as it was")
+        return
+    board = compile_board(rows)
+    sheet.write(args.out, board, f"{len(board['cards'])} cards of {len(rows)} posted, {len(board['records'])} records")
 
 
 if __name__ == "__main__":
