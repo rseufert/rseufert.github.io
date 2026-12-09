@@ -32,6 +32,23 @@ keeps the footer honest; rickbot looks for the script before it answers about
 trackers. The dashboard is at `CODE.goatcounter.com`, and can be made public
 there.
 
+One page tells it more than the page. The probe sends three events through
+the same script, by name only: `probe-launch`, `probe-scan` and `probe-ly10`
+(ten light-years gone), each counted every time and with no referrer. It
+shows their totals under its board, read from the counter's public counts
+at `CODE.goatcounter.com/counter/NAME.json`. Those are off until "Allow
+adding visitor counts on your website" is ticked in GoatCounter's site
+settings, which makes the count of any page public to anyone who asks for
+it; while it is off the probe's line stays hidden.
+
+The probe is also the one page that will send something a visitor typed.
+When `probe_sheet:` in `_config.yml` names a script in front of a Google
+Sheet (`tools/probe-sheet.gs`, which says how to make one), the probe
+offers to log a voyage under a name: the name and one line saying how far
+and how many scans are posted to that script when the button is pressed,
+with no cookie and no referrer, and not before. Google sees the request as
+it sees any. Empty, and the box is not on the page.
+
 After it comes `_includes/anchor.html`, for one browser. Chrome on an iPhone,
 sent straight to a part of a page (`/#projects`), keeps the top of the page
 under its toolbar afterwards, and the menu cannot be scrolled back to. So in

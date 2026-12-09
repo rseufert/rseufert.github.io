@@ -317,7 +317,7 @@ between `<!-- board:start -->` and `<!-- board:end -->`: a table of the 25
 longest and a line for the most logged, built from the checked numbers,
 logins and links and nothing else a comment said. The rest of the issue's
 text is anybody's to edit. `.github/workflows/voyages.yml` runs it when a
-comment on the issue is made, edited or deleted, and once a day. To take a
+comment on the issue is made, edited or deleted, and each hour. To take a
 voyage down, delete the comment, or hide it.
 
 The page reads the file from raw.githubusercontent.com and shows the eight
@@ -325,6 +325,71 @@ longest, each with its light-years, its mission time, its scans and its
 sky, linked to its comment; a shorter voyage that logged more than any of
 them gets a line under the eight. `python3 tools/voyages_test.py` tries
 the tool, and checks its check word against the probe's own with node.
+
+## The sheet
+
+A comment wants a GitHub account. The other way in is a name. When
+`probe_sheet:` in `_config.yml` holds the address of the script in front of
+a Google Sheet, the layout's page carries it as `data-sheet` on the board,
+and under the link there is a box: a name of one to twelve letters or
+figures (spaces, dots, dashes and underscores inside it) and a button. The
+page posts `{name, line}` to the script as JSON in a plain-text body, which
+is what lets a page on one site post to another without asking leave
+first, with no cookie and no referrer, and shows what the one-word answer
+means: `ok`, `name`, `voyage`, `busy`, `full`. The name is kept in the
+browser (`probe-name`) for next time. Nothing is sent until the button is
+pressed.
+
+The script is `tools/probe-sheet.gs`, and its first lines say how to set
+it up: a new Google Sheet, Extensions, Apps Script, paste, deploy as a web
+app that runs as the owner and that anyone can reach. The sheet itself
+stays private. The script may touch that one sheet and no other file
+(`@OnlyCurrentDoc`). A post is checked the way the tool checks a comment,
+and a name has to start with a letter or a figure, so that no cell can be a
+formula; the columns are plain text. It takes twenty voyages a minute from
+everybody together and five thousand rows in all, and writes a voyage under
+a name once. A GET gives every row back as JSON, which is public: it is
+what the board would show anyway.
+
+`tools/voyages.py` asks for the rows whenever it runs, which the workflow
+does each hour, since nothing tells GitHub that a row was added. It trusts
+none of them: the name and the line are checked again, each name keeps its
+longest, and a name goes on the board plain, with no link, so it cannot be
+taken for the login spelled the same. If the sheet does not answer, the
+names it gave last time are kept from the published file. To take a voyage
+down, delete its row. `tools/probe_sheet_test.js` runs the script under
+node against a pretend sheet, and `tools/voyages_test.py` covers the rows.
+
+Anybody can post, and the source is public, so a made-up voyage under a
+made-up name is a few lines of anybody's code. The limits keep it small and
+the sheet's owner has the delete key; that is the whole defence.
+
+## The tally
+
+The board is for travellers with a GitHub account, or a name. The tally is for
+everybody: three totals, counted without knowing who. When the site's
+counter is on the page (GoatCounter, `_includes/counter.html`), `tally()`
+queues an event and `settleTally()` sends it through the counter's own
+`count()` once that has loaded: `probe-launch` at a launch or a relaunch,
+`probe-scan` at each scan by hand or by the probe, and `probe-ly10` each
+time the voyage crosses another ten light-years (`tens`, kept with the
+voyage so a return does not count them twice; more than one at once is a
+jump from the console and counts for nothing). An event is its name and a
+title: no referrer, no query, nothing of the voyage, and `no_session`, so
+each one counts and not one a visit. A browser that sends Do Not Track or
+Global Privacy Control has no counter on its page, so nothing is sent and
+nothing is asked; after thirty seconds without one the queue is dropped.
+
+`totals()` reads them back from `CODE.goatcounter.com/counter/NAME.json`
+(the code comes from the counter's script tag, not from this file), the
+scans first and alone, so that if the counts are not public it is refused
+once and not three times. A name nobody has sent yet is a 404 and counts as
+nought. The line under the board reads `everybody, so far: 12 launches ·
+140 things scanned · 30 light-years gone`, and stays hidden until the
+counts come. GoatCounter keeps its answers for up to four hours, so a scan
+does not show at once. The public counts are off until they are turned on
+in GoatCounter's site settings ("Allow adding visitor counts on your
+website").
 
 The issue's number is in three places: `LOG` in `probe.js` (and the two
 links in `index.html`), `ISSUE` in `tools/voyages.py`, and the `if:` in the

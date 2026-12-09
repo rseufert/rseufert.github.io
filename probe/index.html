@@ -26,10 +26,12 @@ last marker nothing is charted, and it goes on anyway.</p>
 
 <ol class="log" id="probe-log" aria-live="polite" aria-label="the probe's log"></ol>
 
-<div class="board">
+<div class="board" data-sheet="{{ site.probe_sheet | escape }}">
   <p class="head"><a href="https://github.com/rseufert/rseufert.github.io/issues/211">the longest voyages</a></p>
   <ol id="probe-board" aria-label="the longest voyages logged, and how many things each scanned"></ol>
+  <p class="tally" id="probe-tally" hidden></p>
   <p class="post" id="probe-post-row" hidden><a id="probe-post" href="https://github.com/rseufert/rseufert.github.io/issues/211" target="_blank" rel="noopener">log this voyage</a> <code id="probe-line" aria-label="the line to paste"></code> <output id="probe-copied"></output></p>
+  <form class="post" id="probe-name-row" hidden><label for="probe-name">or with no account, under a name</label> <input id="probe-name" name="name" type="text" maxlength="12" size="12" autocomplete="off" autocapitalize="off" spellcheck="false"> <button type="submit">log it</button> <output id="probe-named" for="probe-name"></output></form>
 </div>
 
 <details class="plaque">
@@ -78,7 +80,12 @@ Which kind of world the news is from depends on the day. Once you are a year out
 the voyage, how far and how many scans: there is <a href="https://github.com/rseufert/rseufert.github.io/issues/211">one
 log for everybody</a>, an issue on this site's repository, and a voyage goes into it as a comment. The link
 copies a line and opens the log; paste the line there. The board under the probe's own log is made from those
-comments, each traveller's longest. It is an honour system. <code>#void=N</code> asks for another sky.
+comments, each traveller's longest. If you have no account there, and the box is under the link, give a name
+of up to twelve letters and press the button: the name and the same line go to a sheet of Rick's at Google,
+which is read each hour, and nothing goes until you press. It is an honour system. For everybody else there is a tally: if the site's
+counter is on your page, it is told when a probe is launched, when something is scanned, and each time ten
+light-years go by, and nothing about who or where; the totals are the line over the link. A browser that asks
+not to be tracked is not counted in it. <code>#void=N</code> asks for another sky.
 <a href="https://github.com/rseufert/rseufert.github.io/blob/master/probe/probe.js">One script</a>,
 one canvas, no library. The sound is made on the spot, not played from a file: the ship, which is low
 noise and a few tones beating against each other, and over it a playlist of eight, each three and a half

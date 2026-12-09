@@ -462,9 +462,9 @@
         }],
         [/\bcookies?\b|\bprivacy\b|\btrack(ing|ers?)?\b|\banalytics\b|\bdata\b|\bstorage\b/, function () {
             return (counted()
-                ? "no cookies. there is a counter, goatcounter, which is told the page, where you came from and how wide your screen is, and nothing that would know you tomorrow: no cookie, no fingerprint, and it keeps no address. a browser that asks not to be tracked is not counted. "
+                ? "no cookies. there is a counter, goatcounter, which is told the page, where you came from and how wide your screen is, and nothing that would know you tomorrow: no cookie, no fingerprint, and it keeps no address. the probe also tells it when something is launched or scanned, and not by whom. a browser that asks not to be tracked is not counted. "
                 : "no cookies, no analytics. ")
-                + "i keep our chat in your browser's own storage and nowhere else; RESET forgets it. the footer says plain html, no cookies, and it means it.";
+                + "the probe's log will take a name you type and send it to a sheet at google, with how far you went, but only if you press the button that says so. i keep our chat in your browser's own storage and nowhere else; RESET forgets it. the footer says plain html, no cookies, and it means it.";
         }],
         [/\bnetscape\b|\b800\s?[x×]\s?600\b|\best\.? 2016\b|\b2016\b|\bfooter\b/, "est. 2016. best viewed at 800×600 in netscape navigator, which is a joke, mostly. the footer has been saying it for ten years and will not stop."],
         // rick, about whom rickbot is not objective

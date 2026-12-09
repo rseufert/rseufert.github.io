@@ -40,10 +40,21 @@ whose comment was last edited by someone other than its author is left out,
 and so is a hidden one. Without a token they are read plainly, those two
 checks are skipped, and the output says so.
 
-Nothing in a comment is evaluated. What goes back into the issue is built
-from numbers that passed the checks, GitHub's own logins and GitHub's own
-links, and nothing else a comment said. GITHUB_TOKEN, if set, is used for
-the API.
+There is a second way in, for travellers with no GitHub account: a Google
+Sheet that only its owner can open, behind a script of its own
+(tools/probe-sheet.gs), to which the page posts a name and the same line.
+When _config.yml's probe_sheet names that script's address this asks it for
+its rows and checks every one again here: the name is one to twelve plain
+characters, the cell is a voyage's line and nothing else, and the voyage is
+one the course allows. Each name's longest goes on the board beside the
+logins, without a link, since there is nothing to link to. If the sheet does
+not answer, the voyages it gave last time are kept from the published file.
+To take one down, delete its row in the sheet.
+
+Nothing in a comment or a row is evaluated. What goes back into the issue
+is built from numbers that passed the checks, GitHub's own logins and links,
+names that passed the check, and nothing else anybody said. GITHUB_TOKEN,
+if set, is used for GitHub's API and sent nowhere else.
 """
 import argparse
 import json
@@ -63,6 +74,11 @@ SHOWN = 25                                   # and in the issue
 YEAR = 365.25
 FIRST, GAP, REACH = 380, 3 * YEAR, 800      # as probe/probe.js has them: make(), and SCAN
 AGENT = "rickseufert.com probe"
+CONFIG = Path(__file__).resolve().parent.parent / "_config.yml"
+PUBLISHED = f"https://raw.githubusercontent.com/{REPO}/sky-data/voyages.json"
+SHEET = re.compile(r"https://script\.google\.com/macros/s/[A-Za-z0-9_-]{20,200}/exec")     # an Apps Script web app and nothing else
+NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._-]{0,11}")                                      # as tools/probe-sheet.gs has it
+ROWS = 5000                                  # rows read from the sheet, which keeps no more
 M = 0xFFFFFFFF
 
 
@@ -141,8 +157,44 @@ def comments():
         page += 1
 
 
-def compile_board(said, say=print):
-    """The board from the comments: each traveller's longest, longest first, and the voyage that logged the most."""
+def sheet_url(config=CONFIG):
+    """The sheet's script, from probe_sheet in _config.yml; None if that is empty or is not an Apps Script web app."""
+    try:
+        found = re.search(r"""^probe_sheet:[ \t]*["']?([^"'\s#]*)""", Path(config).read_text(), re.M)
+    except OSError:
+        return None
+    return found.group(1) if found and SHEET.fullmatch(found.group(1)) else None
+
+
+def fetch(url):
+    """JSON from somewhere that is not GitHub's API: no token goes with it, and no more than four megabytes are read."""
+    req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": AGENT})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.loads(r.read(4 << 20).decode("utf-8"))
+
+
+def sheet_rows(url, get=fetch):
+    """The sheet's rows as it gives them, [{when, name, line}], unchecked; None if it did not answer with a list."""
+    try:
+        reply = get(url)
+    except (OSError, ValueError) as e:
+        print(f"the sheet did not answer: {e.__class__.__name__}")
+        return None
+    rows = reply.get("voyages") if isinstance(reply, dict) else None
+    return rows[:ROWS] if isinstance(rows, list) else None
+
+
+def kept_rows(get=fetch):
+    """The sheet's voyages as the published file has them, turned back into rows, for an hour when the sheet is away."""
+    try:
+        was = get(PUBLISHED)
+        return [{"when": v.get("when"), "name": v.get("by"), "line": v.get("line")} for v in was["voyages"] if isinstance(v, dict) and v.get("src") == "sheet"]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return []
+
+
+def compile_board(said, rows=(), say=print):
+    """The board from the comments and the sheet's rows: each traveller's longest, longest first, and the voyage that logged the most."""
     longest, every = {}, []
     for n, c in enumerate(sorted(said, key=lambda c: c["when"]), 1):                 # oldest first, so a tie stands
         by = c.get("by")
@@ -165,17 +217,38 @@ def compile_board(said, say=print):
             continue
         longest[by] = v
         say(f"comment {n}: {by} {v['ly']} ly, {v['scans']} scans, void {v['seed']}")
+    for n, r in enumerate(rows, 2):                                                   # row 1 of the sheet is its header
+        name, line, when = (r.get("name"), r.get("line"), r.get("when")) if isinstance(r, dict) else (None, None, None)
+        if not isinstance(name, str) or not NAME.fullmatch(name):
+            say(f"row {n}: not a name; skipped")
+            continue
+        v = voyage(line) if isinstance(line, str) and VOYAGE.fullmatch(line) else None
+        if not v:
+            say(f"row {n}, by {name}: not a voyage; skipped")
+            continue
+        v.update(by=name, when=when[:10] if isinstance(when, str) and re.fullmatch(r"\d{4}-\d\d-\d\d.*", when) else "", src="sheet")
+        every.append(v)
+        key = "sheet:" + name.lower()                                                 # a login has no colon in it, so a name is never taken for one
+        if key in longest and longest[key]["days"] >= v["days"]:
+            continue
+        longest[key] = v
+        say(f"row {n}: {name} {v['ly']} ly, {v['scans']} scans, void {v['seed']}")
     voyages = sorted(longest.values(), key=lambda v: -v["days"])[:MOST]              # stable: of two the same length, the older first
     most = None
     for v in every:
         if v["scans"] and (most is None or v["scans"] > most["scans"]):
             most = v
     return {
-        "about": f"The probe's board: the voyages logged as comments on {LOG}, each traveller's longest, longest first, and the voyage that logged the most, read by tools/voyages.py. An honour system.",
+        "about": f"The probe's board: the voyages logged as comments on {LOG}, and those logged under a name with no account (src: sheet, and no url), each traveller's longest, longest first, and the voyage that logged the most, read by tools/voyages.py. An honour system.",
         "log": LOG,                          # no time of writing in it, so the file changes only when the board does
         "voyages": voyages,
         "most": most,
     }
+
+
+def who(v):
+    """A traveller as the issue shows one: a login linked to its comment, or a name from the sheet, plain."""
+    return f"[{v['by']}]({v['url']})" if v.get("url") else v["by"].replace("_", "\\_")
 
 
 def standings(board):
@@ -185,10 +258,12 @@ def standings(board):
         return "\n".join(lines + ["Nobody has posted a voyage yet."])
     lines += ["| | traveller | out | mission time | scans | sky |", "|---:|---|---:|---|---:|---|"]
     for n, v in enumerate(board["voyages"][:SHOWN], 1):
-        lines.append(f"| {n} | [{v['by']}]({v['url']}) | {v['ly']:.2f} ly | {met(v['days'])} | {v['scans']} | void {v['seed']} |")
+        lines.append(f"| {n} | {who(v)} | {v['ly']:.2f} ly | {met(v['days'])} | {v['scans']} | void {v['seed']} |")
     m = board["most"]
     if m:
-        lines += ["", f"The most logged on one voyage: {m['scans']}, by [{m['by']}]({m['url']}), {m['ly']:.2f} ly out."]
+        lines += ["", f"The most logged on one voyage: {m['scans']}, by {who(m)}, {m['ly']:.2f} ly out."]
+    if any(not v.get("url") for v in board["voyages"][:SHOWN]):
+        lines += ["", "A name with no link was logged from the probe's page, with no account."]
     more = len(board["voyages"]) - SHOWN
     if more > 0:
         lines += ["", f"And {more} more, in the file the probe reads."]
@@ -227,10 +302,18 @@ def main():
     said, checked = comments()
     if not checked:
         print("no GITHUB_TOKEN: who last edited each comment, and whether it is hidden, was not checked")
-    board = compile_board(said)
+    rows, sheet = [], sheet_url()
+    if sheet:
+        rows = sheet_rows(sheet)
+        if rows is None:
+            rows = kept_rows()
+            print(f"kept the {len(rows)} voyages the sheet gave last time")
+    else:
+        print("no sheet is named in _config.yml: comments only")
+    board = compile_board(said, rows)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(board, indent=1, ensure_ascii=False) + "\n")
-    print(f"{len(board['voyages'])} voyages from {len(said)} comments; wrote {args.out}")
+    print(f"{len(board['voyages'])} voyages from {len(said)} comments and {len(rows)} rows; wrote {args.out}")
     if args.issue:
         write_issue(board)
 
