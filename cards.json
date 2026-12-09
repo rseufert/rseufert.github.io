@@ -1,6 +1,5 @@
 {
- "about": "The clubhouse board: the open issues on rseufert/rseufert.github.io titled 'card:', each a round of nine on a course of the day, a player's best on each course, newest first, read by tools/cards.py. An honour system, like the one in the clubhouse.",
- "updated": "2026-12-08T23:48:59Z",
+ "about": "The clubhouse board: the cards posted to the site's log, each a round of nine on a course of the day, a name's best on each course, newest first, read by tools/cards.py. An honour system, like the one in the clubhouse.",
  "cards": [],
  "records": {}
 }

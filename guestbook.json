@@ -1,6 +1,5 @@
 {
- "about": "Who has escaped rickbot's dungeon and signed: the house, then the open issues on rseufert/rseufert.github.io titled 'guestbook:', newest first. Written by tools/guestbook.py.",
- "updated": "2026-12-08T23:59:08Z",
+ "about": "Who has escaped rickbot's dungeon and signed: the house, then the signatures in the site's log, newest first. Written by tools/guestbook.py.",
  "entries": [
   {
    "name": "RICK",
@@ -9,9 +8,7 @@
    "deaths": null,
    "time": null,
    "message": "the house always wins. sign below.",
-   "by": "rseufert",
-   "when": "2016-08-30",
-   "url": "https://rickseufert.com/"
+   "when": "2016-08-30"
   }
  ]
 }

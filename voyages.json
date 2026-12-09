@@ -1,6 +1,5 @@
 {
- "about": "The probe's board: the voyages logged as comments on https://github.com/rseufert/rseufert.github.io/issues/211, each traveller's longest, longest first, and the voyage that logged the most, read by tools/voyages.py. An honour system.",
- "log": "https://github.com/rseufert/rseufert.github.io/issues/211",
+ "about": "The probe's board: the voyages posted to the site's log, each name's longest, longest first, and the voyage that logged the most, read by tools/voyages.py. An honour system.",
  "voyages": [],
  "most": null
 }
