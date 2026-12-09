@@ -74,8 +74,9 @@ name of up to twelve characters, a button, and the answer.
 The script is the door, not the judge. It checks that a post has the shape
 of what it says it is, takes only a short plain name, takes nothing that a
 sheet would read as a formula, limits how fast and how many, and writes a
-row. `.github/workflows/logs.yml` runs the tools each hour, since nothing
-tells GitHub when a row is added: each asks the script for its page
+row. `.github/workflows/logs.yml` runs the tools three times an hour, since
+nothing tells GitHub when a row is added and GitHub keeps a schedule
+loosely, so that a board is made up within the hour: each asks the script for its page
 (`tools/sheet.py`), checks every row again, a card against its course and a
 tank by refighting it, and the boards go to the `sky-data` branch, where
 the pages read them. A tool whose page did not come writes nothing and its

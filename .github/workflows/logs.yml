@@ -4,8 +4,9 @@ name: the boards
 # script (tools/sheet.gs), with nobody signing in to anything: a card from
 # golf, a ghost or a descent from the backrooms, a signature from rickbot's
 # dungeon, a tank from the arena, a voyage from the probe (js/log.js). Nothing
-# tells GitHub when a row is added, so this runs on the hour, asks the script
-# for each page of the sheet, checks every row again (a card against its
+# tells GitHub when a row is added, so this runs three times an hour (GitHub
+# keeps a schedule loosely and drops runs when it is busy, and the pages say
+# "within the hour"), asks the script for each page of the sheet, checks every row again (a card against its
 # course, a tank by refighting it), and commits the boards to the sky-data
 # branch beside sky.json, since master is protected; the pages read them from
 # raw.githubusercontent.com. A tool whose page did not come writes nothing,
@@ -14,7 +15,7 @@ name: the boards
 # own bounded interpreter.
 on:
   schedule:
-    - cron: "7 * * * *"
+    - cron: "7,27,47 * * * *"
   workflow_dispatch:
 
 permissions:
