@@ -16,6 +16,7 @@ works, so a piece can be read and discussed on its own:
 | [`paper/`](paper/) | the Daily Seed: the site's newspaper, set each midnight from the date | [README](paper/README.md) |
 | [`probe/`](probe/) | a mind in a satellite: a wireframe void, a course charted from the date, and a union plaque | [README](probe/README.md) |
 | [`dashboard/`](dashboard/) | public data feeds, drawn with D3 | [README](dashboard/README.md) |
+| `/sahul/` (not in this repo) | a game about deep time in ancient Australia, served from its own repo's Pages; this site only links to it, from the play row and a home tile | [rseufert/sahul](https://github.com/rseufert/sahul) |
 
 `css/main.css` is the site's bones; a toy's stylesheet sits in its folder and
 the page names it in its front matter (`css:`), which the layout links after
