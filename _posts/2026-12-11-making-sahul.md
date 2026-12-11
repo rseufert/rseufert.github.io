@@ -8,9 +8,9 @@ image: /sahul/share.png
 
 ![A camp at dusk on a lake shore, drawn in blocky pixels: a fire with dark figures round it, three spears stood in the ground, a rock covered in red hand stencils, and a low sun in a pink sky.](/sahul/tile.png)
 
-[Sahul](/sahul/) is a game about deep time in ancient Australia. About 48,000 years ago the sea stood far lower than it does now, and Australia, New Guinea and Tasmania were one land, which geologists call Sahul. People were already living on it. You guide one band of them, season by season, for as long as two thousand generations, while the climate changes underneath.
+[Sahul](/sahul/) is a game about deep time in ancient Australia. About 48,000 years ago the sea stood far lower than it does now, and Australia, New Guinea and Tasmania were one land, which is now called Sahul. People were already living on it. You guide one band of them, season by season, for as long as two thousand generations, while the climate changes underneath.
 
-It was made in three days, 9 to 11 December, in about fifty commits. Claude wrote every line of the code and drew every picture in code. I set the rules and made the calls. This post is how it went, what the game will and won't do, and, at the end, a few of its ideas cut down to code small enough for a kid learning to program.
+It was made in three days, 9 to 11 December, in about fifty commits. Claude wrote every line of the game's own code and drew every picture in code. I set the rules and made the calls. This post is how it went, what the game will and won't do, and, at the end, a few of its ideas cut down to code small enough for a kid learning to program.
 
 ## It started as the wrong game
 
@@ -26,7 +26,7 @@ I agreed, and gave the one rule the whole game runs on: draw on established publ
 
 The game's `SOURCES.md` is about 4,600 lines. Every fact the game states names the page or paper it came from. Anything resting on Wikipedia, a press release or an encyclopedia is marked **Secondary**. Anything the game made up, such as a rule, a number or a colour, is labelled as the game's own, in the note on screen and in the sources.
 
-On the second day Claude went back through every section and replaced Wikipedia with the papers behind it wherever it could find them. That pass turned up about seventy places where a primary source disagreed with what the game said. Each one is marked **Differs**, and the game was changed to follow the primary. Kosciuszko's ice was at its greatest before about 59,000 years ago, not at 20,000. A phrase for burning country came out, because no page that could be read carried it. Genyornis, the giant flightless bird, had been described as thriving at the start, when the papers put it near its end even then. The start date itself moved twice as sources came in, from 42,000 to 45,000 to 48,000 years ago, and each move reworded dozens of notes.
+On the second day Claude went back through every section and replaced Wikipedia with the papers behind it wherever it could find them. That pass turned up about seventy places where a primary source disagreed with what the game said. Each one is marked **Differs**, and the game was changed to follow the primary. Kosciuszko's ice was at its greatest before about 59,000 years ago, not at 20,000. A phrase for burning country came out, because no page that could be read carried it. The start date moved twice, from 42,000 to 45,000 years ago at my request and then to 48,000 because the papers called for it, and each move reworded dozens of notes. When it moved to 48,000, Claude told me Genyornis, the giant flightless bird, would be alive and well at the new start. The papers put it near its end even then, and the game's note says so.
 
 ## The map is measured, and the sea does the rest
 
@@ -42,19 +42,19 @@ The hard part is that "lower than the sea" is not the same as "sea". Kati Thanda
 
 A band doesn't level up. What it gathers is knowledge of country: where water lasts and in which seasons, what there is to eat and when, where the other bands are and whether they are kin. The antagonist is the climate. The big animals thin out, the inland lakes dry towards the coldest years, and then the sea rises and takes the shelf.
 
-Knowledge lives in people. Everyone in the band has an age, and each person carries the country they have walked since they were about ten. When the last person who walked a stretch of country dies, it is kept in song: the band still knows there is water there, and in which seasons, but not where. On the map it turns from a sharp shape into a soft blur, until the band walks it again. The blur was my idea, and it is the game's own device, not a claim about how songs work. The sources say the words of a song can tell exactly where the waterholes are, and the game's notes say that too.
+Knowledge lives in people. Everyone in the band has an age, and each person carries the country they have walked since they were about ten. When the last person who walked a stretch of country dies, it is kept in song: the band still knows there is water there, and in which seasons, but not where. On the map it turns from a sharp shape into a soft blur, until the band walks it again. The blur was my idea, and it is the game's own device, not a claim about how songs work. The sources say the words of a song can tell where the waterholes are, and the game's notes say that too.
 
-Claude's first version let the old pass their country on by the fire. In a sixty-season test nothing was ever lost, which made the whole idea pointless, so that came out.
+It took three tries to get there. Claude's first version, never released, let the old pass their country on by the fire. In a sixty-season test nothing was ever lost, which made the whole idea pointless, so that came out. What shipped first was harsher: country was forgotten outright when its last walker died. I asked for a middle ground, and that became the song.
 
-A season is one turn, but you can also leave the band for a generation of twenty-five years, or for a thousand, and watch the world change. I wanted the life-and-death pull of Crusader Kings, but less brutal, so the game follows one person of the band from childhood to old age, then a child you choose. They have no name, no words and no thoughts; the game won't invent those for real people. Hardship passes them over.
+A season is one turn, but you can also leave the band for a generation of twenty-five years, or for a thousand, and watch the world change. Claude proposed following one life, and I loved it: "the crusader kings life angle but less brutal", as I put it then. So the game follows one person of the band from childhood to old age, then a child you choose. They have no name, no words and no thoughts; the game won't invent those for real people. Hardship passes them over.
 
 ## What the game won't do
 
 Some of the most important design work was deciding what to leave out.
 
-- **No invented stories.** The Dreaming page explains the word, says it is not a time long ago, and reports where sources differ on whether to call it a religion. It marks 21 places on the map. At each, it gives only what the people it belongs to, or a park that works with them, have already said in public, says whose words they are, and names the source.
-- **No Ancestral Beings, no figures from rock art, and no designs made up "in an Aboriginal style".** I pushed on this. I want to respect the culture, but not fear appropriation so much that it ends up left out. So the game draws likenesses, in code, of a few ancient paintings that their custodians or a park already show to the public. Each comes with its place, its people, its age and its source, and is labelled as a likeness, not a copy.
-- **No song.** The sounds are wind, water, fire, birds and insects, all made in code.
+- **No invented stories.** The Dreaming page explains the word, says it is not a time long ago, and reports where sources differ on whether to call it a religion. It marks 21 places on the map. At each it gives only what has already been said in public, says whose words they are, whether the people's own, a park's or a researcher's, and names the source.
+- **No Ancestral Beings, no human figures from rock art, and no designs made up "in an Aboriginal style".** I pushed on this. I want to respect the culture, but not fear appropriation so much that it ends up left out. So the game draws likenesses, in code, of a few ancient paintings and engravings that their custodians or a park already show to the public. Each comes with its place, its people, its age and its source, and is labelled as a likeness, not a copy.
+- **No song.** The sounds are wind, water, fire, birds and insects, all made in code, and, on the opening screen, a low drone of plain tones, which is no instrument and no one's song.
 - **People are plain figures in the flat colours of paint**: charcoal, red ochre, yellow ochre and white clay. They were dark silhouettes at first, and I worried that could read badly.
 - **Nobody is put in a place they can't be shown to have been.** I asked for each place to say "future land of" a nation. Claude changed it to "Today, the Country of", because no one can say who lived where 48,000 years ago.
 
@@ -190,7 +190,7 @@ for (let turn = 1; turn <= 6; turn++) {
 }
 ```
 
-The real line, in `js/band.js`, is `(state.season + 1) % 4`. Summer comes first because these are southern seasons: summer is December to February.
+The real line, in `js/band.js`, is `(state.season + 1) % 4`. The game starts in summer, which in the south is December to February.
 
 ### Is there water at the camp?
 
@@ -222,7 +222,7 @@ console.log(hasWater(2, 0, 2));   // winter there: true, the creek beside it run
 console.log(hasWater(1, 1, 0));   // summer in the middle: true, a waterhole lasts
 ```
 
-The real `hasWater()` in `js/band.js` does the same, except each square packs its four seasons into one number, one bit per season, which saves a lot of memory across 1.5 million squares.
+The real `hasWater()` in `js/band.js` does the same, except that it looks two squares out each way, about nine kilometres, and each square packs its four seasons into one number, one bit per season, which saves a lot of memory across 1.5 million squares.
 
 ### Connect the dots through time
 
@@ -248,7 +248,7 @@ console.log(seaAt(21000));   // -134: the lowest
 console.log(seaAt(14600));   // somewhere on the way back up
 ```
 
-The real table in `js/time.js` has thirteen points instead of four, each with its source in a comment. **Try it:** add a point, like `[30000, -82]`, between the first two (the list has to stay in order, oldest first), and see how the answers change.
+The real table in `js/time.js` has thirteen points instead of four, with the sources for its dated figures in a comment. **Try it:** add a point, like `[30000, -82]`, between the first two (the list has to stay in order, oldest first), and see how the answers change.
 
 ### When does the sea reach my square?
 
@@ -276,6 +276,6 @@ With this four-point table it says about 17,100 and 9,200 years ago. The game's 
 - No First Nations person or cultural adviser was consulted. The game is made from published sources only, and its last card on the Dreaming says so. A cultural review comes before it goes anywhere bigger than this site.
 - Many facts still rest on Wikipedia. They are marked Secondary, and there are more papers to read.
 - The rules are inventions: how fast country wears out, how many people a place can feed, the long dry, the blur of country kept in song. They're labelled as the game's own. The heights are measured. The rain, the rivers and where the animals turn up are a rough model, not a reconstruction of the past.
-- Claude can't hear, so the sound was checked by measurement only. The game has had little testing on real phones, and none in Safari or Firefox. If something breaks, [open an issue](https://github.com/rseufert/sahul/issues).
+- Claude can't hear, so the sound was checked by measurement only. It has been played on one phone, and not at all in desktop Safari or Firefox. If something breaks, [open an issue](https://github.com/rseufert/sahul/issues).
 
 [Play Sahul](/sahul/), and read [where every fact comes from](https://github.com/rseufert/sahul/blob/main/SOURCES.md).
