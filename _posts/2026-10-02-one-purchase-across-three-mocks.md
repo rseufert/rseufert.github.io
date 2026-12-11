@@ -2,11 +2,7 @@
 layout: post
 title: "One Purchase Across Three Mocks"
 date: 2026-10-02
-description: >-
-  A purchase order in SAP, carried through an EDI supplier and a bank until the
-  bank's statement clears it, against mock-sap, mock-edi and mock-bank. What
-  that chain shows that no pair of the mocks could, and the duplicate invoice
-  that only the third mock makes visible.
+description: "One purchase order carried from SAP through an EDI supplier and a bank to a cleared statement, and the duplicate invoice only the third mock makes visible."
 image: /blog/p2p_film.png
 ---
 
