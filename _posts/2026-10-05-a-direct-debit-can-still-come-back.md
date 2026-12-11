@@ -2,11 +2,7 @@
 layout: post
 title: "A Direct Debit Can Still Come Back"
 date: 2026-10-05
-description: >-
-  Collecting by direct debit against mock-bank: a pain.008 the bank half
-  rejects on arrival, and a collection that is credited and then sent back three
-  business days later. Why credited is not the same as collected, and how to
-  test the return without waiting for one.
+description: "Direct debit against mock-bank: a pain.008 half rejected on arrival, and a collection credited then returned days later. Why credited is not collected."
 image: /blog/bank_dd_returned_film.png
 ---
 

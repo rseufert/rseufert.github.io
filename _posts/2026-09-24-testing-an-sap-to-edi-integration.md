@@ -2,10 +2,7 @@
 layout: post
 title: "Testing SAP-to-EDI Without SAP or a Partner"
 date: 2026-09-24
-description: >-
-  How to test the middleware between SAP and your suppliers' EDI without an SAP
-  system or a trading partner: purchase orders out as X12 850s, acknowledgments
-  and invoices back in, with mock-sap, mock-edi and mock-bank.
+description: "Testing the middleware between SAP and your suppliers' EDI without an SAP system or a trading partner, using mock-sap, mock-edi and mock-bank."
 image: /blog/sap_invoices.png
 ---
 

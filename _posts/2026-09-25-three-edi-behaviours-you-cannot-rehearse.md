@@ -2,10 +2,7 @@
 layout: post
 title: "Three EDI Behaviours You Can't Rehearse"
 date: 2026-09-25
-description: >-
-  A changed order after packing, an acknowledgment that never comes, the same
-  file picked up twice: three EDI failures a real trading partner won't perform
-  on cue, and how to rehearse them against mock-edi.
+description: "A changed order after packing, a missing acknowledgment, the same file twice: three EDI failures a real partner won't perform on cue, rehearsed on mock-edi."
 image: /blog/edi_two_film.png
 ---
 
