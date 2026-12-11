@@ -146,9 +146,11 @@ the one whose punch goes furthest.
 
 The bot that checked this (eight courses, 72 holes, the game's own aim, club
 and tick, straight): full shots stop within half a yard of the forecast;
-every putt inside three feet goes in; a perfect bot in calm air goes round
-about eight under, one with 8% error in its power about level, and with the
-seeded wind about three over.
+every putt inside three feet goes in. Its scores, from `tools/golf_bot.js`
+on seeds 101 to 108 (paste it into the console on the page and run
+`golfSuite()`): a perfect bot in calm air goes round about nine and a half
+under, one with a normal 8% error on its power about three under, and with
+each hole's seeded wind about two under.
 
 ## The swing
 
