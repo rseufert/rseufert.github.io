@@ -4,10 +4,12 @@ name: Rick Seufert
 # GitHub Pages' list of supported plugins.
 title: Rick Seufert
 tagline: Mock SAP, EDI, bank and e-invoicing systems, and Flipper apps
+# The home page's description, and any page's that names none; search
+# results show about the first 155 characters.
 description: >-
-  Rick Seufert's projects: mock-sap, mock-edi, mock-bank and mock-einvoice,
-  mock enterprise systems for testing SAP, EDI, payment and e-invoicing
-  integrations without a license, a VPN or a trading partner. Also apps for the Flipper Zero, and a blog.
+  Mock SAP, EDI, bank and e-invoicing systems for testing integrations without
+  a license, VPN or trading partner. Also Flipper Zero apps, a Portland
+  dashboard and games.
 author: Rick Seufert
 lang: en
 plugins:
