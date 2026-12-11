@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://rickseufert.com/sitemap.xml
+Sitemap: https://rickseufert.com/sahul/sitemap.xml
