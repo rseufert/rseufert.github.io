@@ -122,7 +122,15 @@ the path, where it first comes down, where it stops, how far that is along
 the aim, and what ended it; it is cached by everything that moves it, and by
 the power. `solveNeed()` bisects on it for the power that stops the ball at
 the pin, or a foot past it with a putter, so the light tick on the meter
-allows for run, wind, elevation and slope. When nothing reaches the pin and a
+allows for run, wind, elevation and slope. Halving trusts that more power
+always goes further, which a canopy breaks: past some power the ball clips
+the branches and drops short, and halving can settle on that edge yards from
+the pin. So when it does not land within a yard and a half, clear of the
+trees and within a full swing, the solver steps through the powers a
+twentieth at a time outward from where halving ended, narrows in on each
+place the shot crosses the pin, and keeps the shot that finishes nearest,
+counting a clipped branch or a swing past full as three yards against it.
+When nothing reaches the pin and a
 full shot only finds the branches, the tick is instead the power that goes
 furthest (`punch`), which is the punch under them. `advise()` keeps the answer and
 works it out again when something changes, no oftener than eight times a

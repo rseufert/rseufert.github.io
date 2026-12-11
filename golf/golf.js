@@ -803,11 +803,50 @@
     // but if a full shot only finds the branches, the power that goes
     // furthest, which is the punch under them.
     function solveNeed() {
-        var target = yardsToPin() + (club === PUTTER ? PUTT_PAST : 0), full = forecast(1.1);
-        if (full.along < target) return full.trees ? punch().power : 1.1;
-        var lo = 0.05, hi = 1.1;
-        for (var k = 0; k < (club === PUTTER ? 16 : 12); k++) { var mid = (lo + hi) / 2; if (forecast(mid).along < target) lo = mid; else hi = mid; }
-        return forecast((lo + hi) / 2).power;          // the power the ring was worked out at, exactly, so a shot at the tick is the ring
+        var target = yardsToPin() + (club === PUTTER ? PUTT_PAST : 0), full = forecast(1.1), lo, hi, mid, k;
+        // Short of the pin at all of it, in the clear: out of reach.
+        if (full.along < target && !full.trees) return 1.1;
+        // The quick way, halving: right whenever a little more power always goes a little further,
+        // which is every putt and nearly every shot.
+        if (club === PUTTER || full.along >= target) {
+            lo = 0.05; hi = 1.1;
+            for (k = 0; k < (club === PUTTER ? 16 : 12); k++) { mid = (lo + hi) / 2; if (forecast(mid).along < target) lo = mid; else hi = mid; }
+            var quick = forecast((lo + hi) / 2);           // the power the ring was worked out at, exactly, so a shot at the tick is the ring
+            var clean = Math.abs(quick.along - target) <= 1.5 && !quick.trees;
+            if (club === PUTTER || (clean && quick.power <= 1)) return quick.power;
+        }
+        // Under a canopy it is not so: past some power the ball clips the branches and drops short,
+        // and halving can settle on that edge, yards from the pin. A lie where the roll runs on
+        // further from a softer shot does the same. So try the powers in steps of a twentieth,
+        // outward from where halving ended, close in on every place the shot crosses the pin,
+        // and keep the one that finishes nearest it: a shot clear of the trees before one that
+        // finds them, and one within a full swing before one past it, where every bit of lean
+        // is multiplied and no tick is drawn. The first clean shot within a yard and a half, as
+        // good as halving asks for, ends the search.
+        var best = null, bestScore = Infinity, far = -Infinity, steps = [], STEPS = 22;
+        function consider(f) {
+            var score = Math.abs(f.along - target) + (f.trees ? 3 : 0) + (f.power > 1 ? 3 : 0);
+            if (score < bestScore) { best = f; bestScore = score; }
+            if (f.along > far) far = f.along;
+        }
+        function crossing(a, b) {                          // two neighbouring steps, a below b
+            if ((a.along < target) === (b.along < target)) return;
+            var under = a.along < target;
+            lo = a.power; hi = b.power;
+            for (k = 0; k < 4; k++) { mid = forecast((lo + hi) / 2); consider(mid); if ((mid.along < target) === under) lo = mid.power; else hi = mid.power; }
+        }
+        var c = quick ? Math.max(0, Math.min(STEPS - 1, Math.round(quick.power * 20) - 1)) : STEPS - 3;
+        for (var n = 0; n < 2 * STEPS && bestScore > 1.5; n++) {
+            var i = c + (n % 2 ? -(n + 1) / 2 : n / 2);    // c, c+1, c-1, c+2, c-2 ...
+            if (i < 0 || i >= STEPS) continue;
+            steps[i] = forecast((i + 1) * 0.05);
+            consider(steps[i]);
+            if (steps[i - 1]) crossing(steps[i - 1], steps[i]);
+            if (steps[i + 1]) crossing(steps[i], steps[i + 1]);
+        }
+        // Out of reach: no power comes within a yard and a half (the search stops early only on one that does).
+        if (far < target - 1.5) return full.trees ? punch().power : 1.1;
+        return best.power;
     }
     // The advice on the screen: the tick's power and the shot it makes, worked
     // out again when anything changes, but no oftener than eight times a
