@@ -152,29 +152,29 @@ while (toVisit.length > 0) {
 }
 
 // Draw both answers side by side: ~ is sea, # is land.
-console.log("height < seaLevel   flood from the edge");
+console.log("simple    flood");
 for (let y = 0; y < H; y++) {
   let simple = "", flood = "";
   for (let x = 0; x < W; x++) {
     simple += heights[y * W + x] < seaLevel ? "~" : "#";
     flood += isSea[y * W + x] ? "~" : "#";
   }
-  console.log(simple + "             " + flood);
+  console.log(simple + "   " + flood);
 }
 ```
 
 It prints:
 
 ```
-height < seaLevel   flood from the edge
-~~~~~~~             ~~~~~~~
-~#####~             ~#####~
-~#~~~#~             ~#####~
-~#####~             ~#####~
-~~~~~~~             ~~~~~~~
+simple    flood
+~~~~~~~   ~~~~~~~
+~#####~   ~#####~
+~#~~~#~   ~#####~
+~#####~   ~#####~
+~~~~~~~   ~~~~~~~
 ```
 
-The simple test floods the lake; the flood fill knows the sea can't reach it. **Try it:** change one of the `25`s in the bottom row of hills to `-5`, which opens a gap, and run it again. The real version, `tides()` in `js/land.js`, goes further: rather than flooding at one sea level, it works out for every square the lowest sea that would reach it, so the coast for any year comes free.
+On the left, the simple `height < seaLevel` test floods the lake. On the right, the flood fill knows the sea can't reach it. **Try it:** change one of the `25`s in the bottom row of hills to `-5`, which opens a gap, and run it again. The real version, `tides()` in `js/land.js`, goes further: rather than flooding at one sea level, it works out for every square the lowest sea that would reach it, so the coast for any year comes free.
 
 ### The seasons go round
 
