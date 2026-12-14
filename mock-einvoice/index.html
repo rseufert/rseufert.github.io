@@ -2,13 +2,17 @@
 layout: default
 title: "mock-einvoice: a mock EN 16931/Peppol partner"
 description: "A mock e-invoicing partner: UBL invoices and credit notes held to every rule of EN 16931, Peppol BIS Billing and XRechnung, answered with an Invoice Response."
-image: /blog/p2p_film.png
+image: /blog/einvoice_film.png
 ---
 <section class="projects">
 	<p class="crumb"><a href="/#projects">&larr; all projects</a></p>
 
 	<div class="project">
 		<h1><a href="https://github.com/rseufert/mock-einvoice">mock-einvoice</a></h1>
+		<figure class="film">
+			<a class="play" href="/blog/einvoice_film.gif" data-poster-ms="52000" title="play the film"><img src="/blog/einvoice_film.png" width="800" height="450" alt="Four lanes: SAP, ACME, the supplier, and mock-bank; the supplier is one lane for two mocks, mock-edi, set by the capture script to send no 810, and mock-einvoice's supplier side, and between them runs the installed mock-acme package's procure_to_pay and e_invoice. Act one: ACME's 850 goes to the supplier by EDI, and a 997, an 855 and an 856 come back. Act two: the supplier, given the same order by the script and asked for the invoice, sends invoice GLX-0001 for EUR 1487.50 by Peppol, and ACME, which collected it, says AB, posts it to SAP as an INVOIC that SAP owes, and says AP. Act three: the bank's clock moves a month, a pain.001 pays the invoice and is accepted, a statement arrives the next day, SAP clears GLX-0001, and ACME tells the supplier PD."></a>
+			<figcaption>a supplier's e-invoice, matched, posted and answered <span>drawn by mock-films from a real run</span></figcaption>
+		</figure>
 		<p>A mock e-invoicing partner. It reads and writes UBL invoices and credit notes and holds them to their published rules, and it reads and writes the Peppol Invoice Response a buyer answers one with. Over HTTP it is a buyer that takes invoices in and answers them, and a supplier that sends them and takes the answers. One process is both, and two can be pointed at each other.</p>
 <pre><code>supplier ──Invoice (UBL)──▶  buyer   held to 1,144 rules: valid, 201
          ◀──Response AP───          accepted
