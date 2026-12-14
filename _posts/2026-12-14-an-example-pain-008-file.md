@@ -36,7 +36,7 @@ A `pain.008` is the file a company sends its bank to collect money by direct deb
       <ChrgBr>SLEV</ChrgBr>
       <CdtrSchmeId>
         <Id><PrvtId><Othr>
-          <Id>NL41ZZZ000000000001</Id>
+          <Id>NL92ZZZ000000000001</Id>
           <SchmeNm><Prtry>SEPA</Prtry></SchmeNm>
         </Othr></PrvtId></Id>
       </CdtrSchmeId>
@@ -136,6 +136,7 @@ Dbtr is out of order: the standard puts it before DbtrAcct
 ## Before you send one to a real bank
 
 - **Ask for your bank's guide.** Banks differ in which optional fields they want and which version they take. You may still meet the older `pain.008.001.02`, which names a few fields differently: the bank code, for one, is `BIC` there and `BICFI` here.
+- **Ask how many days ahead it wants the file.** The example asks for the next day, and many banks want longer.
 - **Get your own creditor identifier.** The one above is invented.
 - **Don't treat accepted as paid.** A customer can ask for a SEPA Core collection back for eight weeks, without giving a reason. [A Direct Debit Can Still Come Back](/blog/2026/10/05/a-direct-debit-can-still-come-back) follows one that does.
 

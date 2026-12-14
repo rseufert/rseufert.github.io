@@ -112,6 +112,8 @@ curl -s --data-binary @order.edi http://127.0.0.1:8080/edi
 curl -s "http://127.0.0.1:8080/_mock/mailbox?raw"
 ```
 
+The first command prints a receipt from the mock itself. The second prints the 997, inside the envelope every EDI file has: `ISA` and `GS` before it, `GE` and `IEA` after. The eight lines at the top of this post are the part from `ST` to `SE`.
+
 To fix it, change `TEN` to `10`. Then give the file new control numbers, because a partner may refuse a number it has already seen: `000000102` in `ISA` and `IEA`, and `102` in `GS` and `GE`. Send it again and the 997 says `AK5*A`, with an 855, an 856 and an 810 behind it.
 
 Reading a rejection is the easy half. The harder one is noticing when no 997 comes at all, which is part of [Three EDI Behaviours You Can't Rehearse](/blog/2026/09/25/three-edi-behaviours-you-cannot-rehearse).
