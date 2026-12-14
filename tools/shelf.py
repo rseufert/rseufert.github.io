@@ -215,7 +215,7 @@ def listing(page, manifest):
                 n, called.get(n, "vol. " + n.rsplit("-", 1)[1]), size(manifest[n]["bytes"])) for n in names[1:])
             items.append('  <li><a href="/temple/texts/%s.txt" rel="nofollow">%s</a> <span class="meta">%s &middot; %s%s%s</span></li>' % (
                 names[0], esc(book["title"]), esc(edition), size(book["bytes"]), more,
-                " &middot; a scan, uncorrected" if book.get("ocr") else ""))
+                " &middot; a scan, uncorrected" if book.get("ocr") else " &middot; not public domain, but free to copy" if book.get("free") else ""))
         if items:
             head = re.search(r"<h3[^>]*>(.*?)</h3>", sec, re.S).group(1).strip()
             shelves.append('<section class="shelf">\n<h2>%s</h2>\n<ol>\n%s\n</ol>\n</section>' % (head, "\n".join(items)))
@@ -327,11 +327,12 @@ def main():
                 new = new.replace('<a href="%s">' % src, '<a href="%s" data-gutenberg="%s">' % (local, ref), 1)
         out = out.replace(body, new, 1)
     out = marks(out, manifest)
+    files = listing(out, manifest)      # before anything is written, so if it stops the three stay in step
     if out != page:
         open(PAGE, "w", encoding="utf-8").write(out)
     json.dump(manifest, open(os.path.join(TEXTS, "index.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False, sort_keys=True)
     with open(LIST, "w", encoding="utf-8") as f:
-        f.write(listing(out, manifest))
+        f.write(files)
     total = sum(v["bytes"] for v in manifest.values())
     print("%d texts, %.1f MB, %d from scans; manifest written" % (len(manifest), total / 1e6, sum(1 for v in manifest.values() if v.get("ocr"))))
 
