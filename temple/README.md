@@ -9,7 +9,7 @@ temple is a block of the [city](../city/) and this is the inside of it.
 | `index.html` | the page: the signs with their explanations as a `<dl>`, and the library as five shelves of links |
 | `temple.css` | the stylesheet; the layout links it after the site's bones |
 | `temple.png`, `share.jpg` | the home tile and the share image, captured from the canvas |
-| `texts/` | the library's Project Gutenberg texts, kept here whole (header, text, licence), one `.txt` a book, and `index.json`, the manifest |
+| `texts/` | the library's Project Gutenberg texts, kept here whole (header, text, licence), one `.txt` a book, `index.json`, the manifest, and `index.html`, the list of the files as a page |
 | `read/index.html`, `read.js` | the reading room: a text set as pages, with the place remembered |
 | `elements/index.html`, `elements.js`, `elements.json` | the elements: the periodic table, coloured by family, block, state at a temperature, year of discovery, the planets or Newlands' octaves, emptied back to any year; each atom drawn as Bohr's rings and as a probability cloud sampled from hydrogen-like orbitals with Slater's screened charges, with the radial density and the Bohr radii under it |
 | `table/index.html`, `table.js`, `table.json` | the Great Table of the Watchtowers, rebuilt cell by cell from Dee's book of the angels' names, walkable, with each cell naming whose it is |
@@ -466,8 +466,10 @@ in `localStorage` under `temple-read` and the room goes back there. J and K
 are a screen down and up, T the top. R, or the button, has the browser's
 own voice read aloud from the paragraph at the top of the screen, the
 flattest English voice it has, each paragraph marked and kept in view as it
-is read; R again stops it. Without scripts the files themselves are at
-`/temple/texts/`.
+is read; R again stops it. Without scripts the files themselves are listed at
+`/temple/texts/`, a page `tools/shelf.py` writes from the shelf and the manifest
+(`listing()`), so a book added to the shelf is added there too; its links are
+`nofollow` and it is left out of the sitemap, the files being copies.
 
 ## Poking
 

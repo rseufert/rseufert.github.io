@@ -19,6 +19,8 @@ Each goes to temple/texts/<slug>.txt (a second or later volume as <slug>-2.txt a
 The shelf is rewritten so the book's own link opens the reading room (/temple/read/#slug)
 and the source is kept beside it in the meta; temple/texts/index.json is the manifest the
 reader uses (title, edition, source, whether OCR). Books with neither source stay links.
+temple/texts/index.html is the same files as a page, shelf by shelf, for a browser without
+scripts (the reading room needs them); it is written here, so change it in listing().
 
     python3 tools/shelf.py            # fetch what is missing, rewrite the shelf and the manifest
     python3 tools/shelf.py --refetch  # fetch everything again
@@ -32,6 +34,7 @@ from collections import Counter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGE = os.path.join(ROOT, "temple", "index.html")
 TEXTS = os.path.join(ROOT, "temple", "texts")
+LIST = os.path.join(TEXTS, "index.html")
 UA = {"User-Agent": "rickseufert.com shelf (tools/shelf.py; one fetch a book)"}
 GUT = re.compile(r'https://www\.gutenberg\.org/ebooks/(\d+)')
 
@@ -184,6 +187,61 @@ def marks(page, manifest):
         else: entry.pop("pick", None)
     return LI.sub(one, page)
 
+def size(n):
+    return "%.1f MB" % (n / 1e6) if n >= 1e6 else "%d KB" % max(1, round(n / 1e3))
+
+def listing(page, manifest):
+    """The page at /temple/texts/: every file kept, under the library's own shelves and in their order."""
+    esc = lambda s: html.escape(s, quote=False)
+    files = {}
+    for name in manifest:
+        files.setdefault(manifest[name]["shelf"], []).append(name)
+    shelves = []
+    for sec in re.findall(r'<section class="shelf">(.*?)</section>', page, re.S):
+        items = []
+        for slug, body in re.findall(r'<li id="lib-([a-z0-9-]+)"[^>]*>(.*?)</li>', sec, re.S):
+            names = sorted(files.pop(slug, []), key=lambda n: (len(n), n))      # the book, then its -2, -3
+            if not names:
+                continue                                                       # a link out only: no file here
+            book = manifest[names[0]]
+            # A later volume goes by the name the shelf gives its link ("vol. 2", "The Age of Reason, 1794"), moved
+            # from the edition to beside its own file.
+            meta = re.search(r'<span class="meta">(.*?)</span>', body, re.S).group(1)
+            vol = r'<a href="/temple/read/#([a-z0-9-]+)"[^>]*>(.*?)</a>'
+            called = {n: "vol. " + t if t.isdigit() else t for n, t in re.findall(vol, meta)}
+            edition = html.unescape(re.sub(r"<[^>]+>", "", re.sub(r" · %s(?:, %s)*" % (vol, vol), "", meta))).strip()
+            # nofollow: the files are whole copies of Gutenberg's and others', not pages for a search engine
+            more = "".join(' &middot; <a href="/temple/texts/%s.txt" rel="nofollow">%s</a>, %s' % (
+                n, called.get(n, "vol. " + n.rsplit("-", 1)[1]), size(manifest[n]["bytes"])) for n in names[1:])
+            items.append('  <li><a href="/temple/texts/%s.txt" rel="nofollow">%s</a> <span class="meta">%s &middot; %s%s%s</span></li>' % (
+                names[0], esc(book["title"]), esc(edition), size(book["bytes"]), more,
+                " &middot; a scan, uncorrected" if book.get("ocr") else " &middot; not public domain, but free to copy" if book.get("free") else ""))
+        if items:
+            head = re.search(r"<h3[^>]*>(.*?)</h3>", sec, re.S).group(1).strip()
+            shelves.append('<section class="shelf">\n<h2>%s</h2>\n<ol>\n%s\n</ol>\n</section>' % (head, "\n".join(items)))
+    if files:
+        sys.exit("no shelf for %s; the list is not written" % ", ".join(sorted(files)))
+    return """---
+layout: default
+css: /temple/temple.css
+title: The library's files
+description: "Every text the temple's library keeps, as plain files: a list by shelf, with the edition and the size of each."
+image: /temple/share.jpg
+nostrip: true
+sitemap: false
+---
+<!-- written by tools/shelf.py from the shelf and index.json: change it there -->
+<div class="temple-page read">
+{%% include temple-nav.html %%}
+<p class="crumbs"><a href="/temple/#library">&larr; the library</a></p>
+<h1>The library's files</h1>
+<p class="lede">Every text the library keeps here, as a plain file: %d files, %d MB in all. They open in any browser, with or
+without scripts. <a href="/temple/#library">The library</a> has the notes on each book, and opens them in the reading room,
+which sets them as pages and does need scripts.</p>
+%s
+</div>
+""" % (len(manifest), round(sum(v["bytes"] for v in manifest.values()) / 1e6), "\n\n".join(shelves))
+
 def main():
     refetch = "--refetch" in sys.argv
     os.makedirs(TEXTS, exist_ok=True)
@@ -269,9 +327,12 @@ def main():
                 new = new.replace('<a href="%s">' % src, '<a href="%s" data-gutenberg="%s">' % (local, ref), 1)
         out = out.replace(body, new, 1)
     out = marks(out, manifest)
+    files = listing(out, manifest)      # before anything is written, so if it stops the three stay in step
     if out != page:
         open(PAGE, "w", encoding="utf-8").write(out)
     json.dump(manifest, open(os.path.join(TEXTS, "index.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False, sort_keys=True)
+    with open(LIST, "w", encoding="utf-8") as f:
+        f.write(files)
     total = sum(v["bytes"] for v in manifest.values())
     print("%d texts, %.1f MB, %d from scans; manifest written" % (len(manifest), total / 1e6, sum(1 for v in manifest.values() if v.get("ocr"))))
 
