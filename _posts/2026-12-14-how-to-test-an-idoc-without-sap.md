@@ -21,6 +21,8 @@ mock-sap --port 8000 --no-csrf
 
 This is a small supplier invoice: four pieces, 1,000.00 net, 190.00 tax. Save it as `invoice.xml`.
 
+**Use it with the mock, and don't copy its amounts or its date into a file for a real SAP system.** mock-sap 0.22.0 reads some of those codes differently from SAP. The differences are listed under the file.
+
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <INVOIC02>
@@ -47,12 +49,19 @@ This is a small supplier invoice: four pieces, 1,000.00 net, 190.00 tax. Save it
 </INVOIC02>
 ```
 
-The codes say what each segment is for:
+A code in each segment says what it holds. Two mean the same to the mock and to SAP:
 
 - `E1EDKA1` with `LF` is the supplier. `1000009` is one the mock starts with.
 - `E1EDK02` with `009` is the supplier's own invoice number.
-- `E1EDK03` with `026` is the invoice date.
-- `E1EDS01` holds the totals: `011` net, `205` tax and `010` the amount to pay.
+
+The rest don't. This is the mock's reading, and then what SAP's invoice verification does, by [its help page](https://help.sap.com/saphelp_sfin100/helpdata/en/30/6fb6531de6b64ce10000000a174cb4/content.htm):
+
+- **The amount to pay.** The mock takes it from `E1EDS01` with `010`, and reads `011` as the net. SAP takes the gross amount from `011`, and uses `010` only when there is no `011`. It would read this invoice as 1,000.00.
+- **The tax.** The mock takes it from `E1EDS01` with `205`. SAP takes it from a segment of its own, `E1EDK04`.
+- **The amount of each line.** The mock takes it from `NETWR` in `E1EDP01`. SAP takes it from `E1EDP26` with `003`. It also wants the purchase order each line belongs to, in `E1EDP02` with `001`, or a delivery note number. This file has neither.
+- **The invoice date.** The mock takes it from `E1EDK03` with `026`. SAP takes the document date from `012`.
+
+So use the mock to test how your code sends an IDoc and what it does with the answer. Check the amounts and dates against SAP's page, or against an invoice your own system has posted.
 
 ```bash
 curl -s -H 'Content-Type: application/xml' -H 'Accept: application/json' \
@@ -151,6 +160,7 @@ The second test is the one to keep. Take the status check out of `post_invoice` 
 
 The mock checks that your code builds an IDoc, sends it and reads the answer. It knows nothing about your SAP system. These still need a real one:
 
+- **What the codes mean.** As above, this mock and SAP read an invoice's amounts and date differently.
 - **Your setup:** partner profiles, ports, and any segments or fields your company has added.
 - **Your master data:** whether the supplier, the material and the tax code exist.
 - **When the status arrives.** The mock posts at once and puts the status in its reply. A real system may take the IDoc now and post it later, with status `64` until then. Your code may have to ask again, or wait for a status message. People look in transaction `WE02`, and reprocess a failed IDoc in `BD87`.
@@ -159,4 +169,4 @@ A real `INVOIC02` usually carries more than this one, too. Start from an IDoc yo
 
 For the longer version, with purchase orders and a supplier on the other end, see [Testing SAP-to-EDI Without SAP or a Partner](/blog/2026/09/24/testing-an-sap-to-edi-integration).
 
-*Checked on 14 December 2026 against mock-sap 0.22.0.*
+*Checked on 14 December 2026 against mock-sap 0.22.0. Corrected the same day: the first version gave the mock's codes for the amounts and the date as if they were SAP's.*
